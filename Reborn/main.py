@@ -42,8 +42,8 @@ class OperationNeon(ShowBase):
         self.active_weapon = "Viper-9"
         for index, name in enumerate(self.weapon_names):
             node = build_weapon(self.loader, self.render, name)
-            node.setPos(-4.5 + index * 3.0, 4.0, 1.1)
-            node.setH(0)
+            node.setPos(-3.6 + index * 2.4, 0.15, 0.85)
+            node.setH(90)
             self.weapon_nodes[name] = node
         self.weapon_nodes[self.active_weapon].setColorScale(1, 1, 1, 1)
 
