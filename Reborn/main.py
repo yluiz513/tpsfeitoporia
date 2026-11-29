@@ -441,7 +441,7 @@ class OperationNeon(ShowBase):
         self.fire_cooldown = max(0.0, self.fire_cooldown - dt)
 
         forward = Vec3(
-            math.sin(math.radians(self.camera_yaw)),
+            -math.sin(math.radians(self.camera_yaw)),
             math.cos(math.radians(self.camera_yaw)), 0
         )
         right = Vec3(forward.y, -forward.x, 0)
