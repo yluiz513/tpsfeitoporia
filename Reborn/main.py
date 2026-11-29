@@ -1,137 +1,257 @@
 from direct.showbase.ShowBase import ShowBase
 from direct.task import Task
 from direct.gui.OnscreenText import OnscreenText
-import simplepbr
 from panda3d.core import (
-    AmbientLight, DirectionalLight, Vec4, Vec3, WindowProperties
+    AmbientLight, DirectionalLight, Vec3, Vec4, WindowProperties,
+    Fog, TextNode
 )
+from pathlib import Path
+import math
 
-from weapons import WEAPONS, build_weapon, weapon_summary
-from characters import load_character, available_characters, DEFAULT_CHARACTER
+import simplepbr
+from characters import (
+    load_character, available_characters, DEFAULT_CHARACTER,
+    find_character_file
+)
 
 
 class OperationNeon(ShowBase):
     def __init__(self):
         super().__init__()
-        simplepbr.init()
         self.disableMouse()
         props = WindowProperties()
         props.setSize(1280, 720)
-        props.setTitle("Operation Neon — Reborn")
+        props.setTitle("OPERATION NEON | REBORN")
+        props.setCursorHidden(True)
         self.win.requestProperties(props)
-        self.setBackgroundColor(0.025, 0.035, 0.052, 1)
+        simplepbr.init()
+        self.setBackgroundColor(0.035, 0.055, 0.085, 1)
 
+        self._setup_lighting()
+        self._build_environment()
+        self._setup_player()
+        self._setup_controls()
+        self._setup_hud()
+
+        self.camera_yaw = 0.0
+        self.camera_pitch = 12.0
+        self.camera_distance = 7.0
+        self.first_person = False
+        self.mouse_sensitivity = 0.16
+        self.mouse_locked = True
+        self._center_mouse()
+
+        self.taskMgr.add(self.update, "operation-neon-update")
+
+    def _setup_lighting(self):
         ambient = AmbientLight("ambient")
-        ambient.setColor(Vec4(.62, .66, .72, 1))
+        ambient.setColor(Vec4(0.58, 0.64, 0.74, 1))
         self.render.setLight(self.render.attachNewNode(ambient))
 
         sun = DirectionalLight("sun")
-        sun.setColor(Vec4(1.0, .94, .86, 1))
+        sun.setColor(Vec4(1.0, 0.91, 0.78, 1))
         sun_np = self.render.attachNewNode(sun)
-        sun_np.setHpr(-35, -55, 0)
+        sun_np.setHpr(-28, -48, 0)
         self.render.setLight(sun_np)
 
-        # Clean, wide display floor for the imported weapon models.
-        ground = self.loader.loadModel("models/box")
-        ground.reparentTo(self.render)
-        ground.setScale(14, 9, .12)
-        ground.setPos(0, 0, -1.15)
-        ground.setColor(.075, .095, .12, 1)
-        ground.setTextureOff(1)
+        fog = Fog("distance-fog")
+        fog.setColor(0.035, 0.055, 0.085)
+        fog.setExpDensity(0.006)
+        self.render.setFog(fog)
 
-        self.weapon_names = list(WEAPONS.keys())
-        self.weapon_nodes = {}
-        self.active_weapon = self.weapon_names[0]
+    def _make_box(self, name, pos, scale, color):
+        node = self.loader.loadModel("models/box")
+        node.setName(name)
+        node.reparentTo(self.render)
+        node.setPos(*pos)
+        node.setScale(*scale)
+        node.setColor(*color)
+        node.setTextureOff(1)
+        node.setTwoSided(True)
+        return node
 
-        # Display the real GLB assets in two rows, with room between them.
-        for index, name in enumerate(self.weapon_names):
-            row = index // 4
-            column = index % 4
-            x = (column - 1.5) * 5.5
-            y = 2.3 if row == 0 else -3.0
-            node = build_weapon(self.loader, self.render, name)
-            node.setPos(x, y, -.35)
-            node.setH(0)
-            self.weapon_nodes[name] = node
+    def _build_environment(self):
+        # A proper training block instead of the old weapon showroom.
+        self._make_box("terrain", (0, 0, -0.35), (90, 90, 0.35), (0.105, 0.13, 0.15, 1))
+        self._make_box("combat-lane", (0, 5, 0.015), (5.5, 34, 0.025), (0.16, 0.18, 0.19, 1))
 
-        self.keys = {key: False for key in ("w", "a", "s", "d")}
-        for key in self.keys:
-            self.accept(key, self.set_key, [key, True])
-            self.accept(key + "-up", self.set_key, [key, False])
+        # Concrete cover and low walls create readable depth in the scene.
+        for x, y, sx, sy, sz in [
+            (-8, 5, 2.2, 2.0, 1.25), (8, 10, 2.0, 2.5, 1.5),
+            (-6, 19, 3.0, 1.2, 1.0), (6, 25, 2.5, 1.5, 1.4),
+            (-12, -5, 1.4, 3.0, 1.7), (12, 0, 1.4, 3.0, 1.7),
+            (-3, 31, 2.0, 2.0, 1.0), (4, 39, 2.0, 2.0, 1.0),
+        ]:
+            self._make_box("cover", (x, y, sz), (sx, sy, sz), (0.22, 0.25, 0.27, 1))
 
-        for index, name in enumerate(self.weapon_names, start=1):
-            self.accept(str(index), self.select_weapon, [name])
-        self.accept("v", self.toggle_camera)
-        self.accept("escape", self.userExit)
+        # Industrial structures on both sides of the training lane.
+        for x in (-22, 22):
+            self._make_box("hangar", (x, 22, 4), (7, 15, 4), (0.12, 0.16, 0.20, 1))
+            self._make_box("hangar-roof", (x, 22, 8.1), (7.3, 15.3, 0.25), (0.20, 0.25, 0.29, 1))
+            for y in (12, 22, 32):
+                self._make_box("hangar-panel", (x - (1 if x > 0 else -1) * 7.05, y, 4), (0.12, 0.22, 3.5), (0.25, 0.34, 0.39, 1))
 
-        self.fps = False
-        self.player = self.render.attachNewNode("player-placeholder")
+        # Lane markings.
+        for y in range(-20, 61, 8):
+            self._make_box("lane-mark", (0, y, 0.045), (0.055, 1.7, 0.018), (0.78, 0.68, 0.38, 1))
+
+    def _setup_player(self):
+        self.player = self.render.attachNewNode("player-root")
         self.player.setPos(0, -7, 0)
         self.character_model = load_character(self.loader, self.player, DEFAULT_CHARACTER)
-        self.camera.setPos(0, -17, 8)
-        self.camera.lookAt(self.player)
 
+        if self.character_model is None:
+            self.character_model = self._build_fallback_soldier(self.player)
+            self.character_status = "MODELO GLB NÃO CARREGOU — boneco provisório ativo"
+        else:
+            self.character_status = f"{DEFAULT_CHARACTER} carregado"
+
+        # A small ground marker makes the player's position easy to read.
+        self.player_marker = self.loader.loadModel("models/misc/ring")
+        self.player_marker.reparentTo(self.render)
+        self.player_marker.setScale(0.85, 0.85, 0.025)
+        self.player_marker.setPos(self.player.getX(), self.player.getY(), 0.035)
+        self.player_marker.setColor(0.15, 0.72, 0.95, 0.8)
+        self.player_marker.setTransparency(True)
+
+    def _build_fallback_soldier(self, parent):
+        # Always show a visible placeholder if an imported GLB is missing.
+        root = parent.attachNewNode("fallback-soldier")
+        parts = [
+            ("torso", (0, 0, 1.05), (0.34, 0.22, 0.48), (0.16, 0.22, 0.19, 1)),
+            ("vest", (0, -0.015, 1.12), (0.36, 0.235, 0.31), (0.24, 0.29, 0.25, 1)),
+            ("head", (0, 0, 1.72), (0.19, 0.19, 0.23), (0.55, 0.40, 0.30, 1)),
+            ("helmet", (0, 0, 1.91), (0.22, 0.22, 0.12), (0.12, 0.18, 0.16, 1)),
+            ("left-leg", (-0.16, 0, 0.42), (0.13, 0.16, 0.43), (0.10, 0.13, 0.14, 1)),
+            ("right-leg", (0.16, 0, 0.42), (0.13, 0.16, 0.43), (0.10, 0.13, 0.14, 1)),
+            ("left-arm", (-0.43, 0, 1.13), (0.13, 0.15, 0.38), (0.18, 0.24, 0.21, 1)),
+            ("right-arm", (0.43, 0, 1.13), (0.13, 0.15, 0.38), (0.18, 0.24, 0.21, 1)),
+        ]
+        for name, pos, scale, color in parts:
+            part = self.loader.loadModel("models/box" if name not in ("head", "helmet") else "models/misc/sphere")
+            part.setName(name)
+            part.reparentTo(root)
+            part.setPos(*pos)
+            part.setScale(*scale)
+            part.setColor(*color)
+            part.setTextureOff(1)
+        return root
+
+    def _setup_controls(self):
+        self.keys = {key: False for key in ("w", "a", "s", "d", "shift")}
+        for key in ("w", "a", "s", "d"):
+            self.accept(key, self.set_key, [key, True])
+            self.accept(key + "-up", self.set_key, [key, False])
+        self.accept("shift", self.set_key, ["shift", True])
+        self.accept("shift-up", self.set_key, ["shift", False])
+        self.accept("v", self.toggle_camera_mode)
+        self.accept("escape", self.userExit)
+        self.accept("wheel_up", self.zoom_camera, [-0.6])
+        self.accept("wheel_down", self.zoom_camera, [0.6])
+        self.accept("mouse1", self._lock_mouse)
+
+    def _setup_hud(self):
         self.hud = OnscreenText(
-            text="OPERATION NEON  |  WASD mover  |  V FPS/TPS  |  1-8 selecionar arma  |  ESC sair",
-            pos=(-1.28, .92), scale=.035, fg=(.78, .9, 1, 1), align=0
-        )
-        self.weapon_hud = OnscreenText(
-            text="MOSTRUÁRIO 3D  |  " + weapon_summary(self.active_weapon),
-            pos=(-1.28, .84), scale=.033, fg=(1, .78, .35, 1), align=0
+            text="OPERATION NEON  |  WASD mover  |  MOUSE mirar  |  SHIFT correr  |  V alternar câmera  |  ESC sair",
+            pos=(-1.30, 0.94), scale=0.034, fg=(0.78, 0.90, 1, 1),
+            align=TextNode.ALeft, mayChange=True
         )
         self.status_hud = OnscreenText(
-            text=(f"Personagem: {DEFAULT_CHARACTER} | {len(available_characters())} modelos encontrados em Personagens/" if self.character_model else "Nenhum personagem GLB encontrado em Personagens/"),
-            pos=(-1.28, -.93), scale=.032, fg=(.55, .85, .72, 1), align=0
+            text=self.character_status,
+            pos=(-1.30, -0.94), scale=0.032, fg=(0.55, 0.88, 0.72, 1),
+            align=TextNode.ALeft, mayChange=True
         )
-
-        self.taskMgr.add(self.update, "player-update")
-
-    def select_weapon(self, name):
-        self.active_weapon = name
-        self.weapon_hud.setText("SELECIONADA  |  " + weapon_summary(name))
-        for weapon_name, node in self.weapon_nodes.items():
-            if weapon_name == name:
-                node.setColorScale(1.18, 1.12, .82, 1)
-            else:
-                node.setColorScale(1, 1, 1, 1)
+        self.crosshair = OnscreenText(
+            text="+", pos=(0, -0.015), scale=0.055,
+            fg=(0.88, 0.95, 1, 0.9), align=TextNode.ACenter
+        )
+        self.mode_hud = OnscreenText(
+            text="CÂMERA: TERCEIRA PESSOA",
+            pos=(1.28, 0.94), scale=0.032, fg=(0.35, 0.78, 1, 1),
+            align=TextNode.ARight, mayChange=True
+        )
 
     def set_key(self, key, down):
         self.keys[key] = down
 
-    def toggle_camera(self):
-        self.fps = not self.fps
-        if self.fps:
-            self.camera.setPos(
-                self.player.getX(), self.player.getY() - .15, 1.25
-            )
-            self.camera.setHpr(self.player.getH(), 0, 0)
+    def _lock_mouse(self):
+        self.mouse_locked = True
+        self._center_mouse()
+
+    def _center_mouse(self):
+        if self.win:
+            props = WindowProperties()
+            props.setCursorHidden(True)
+            self.win.requestProperties(props)
+            self.win.movePointer(0, self.win.getXSize() // 2, self.win.getYSize() // 2)
+
+    def zoom_camera(self, amount):
+        self.camera_distance = max(3.2, min(11.0, self.camera_distance + amount))
+
+    def toggle_camera_mode(self):
+        self.first_person = not self.first_person
+        if self.first_person:
+            self.camera_distance = 0.05
+            self.mode_hud.setText("CÂMERA: PRIMEIRA PESSOA")
         else:
-            self.camera.setPos(
-                self.player.getX(), self.player.getY() - 17, 8
-            )
-            self.camera.lookAt(self.player)
+            self.camera_distance = 7.0
+            self.mode_hud.setText("CÂMERA: TERCEIRA PESSOA")
+
+    def _update_mouse_look(self):
+        if not self.mouse_locked or not self.win or not self.win.hasPointer(0):
+            return
+        pointer = self.win.getPointer(0)
+        cx, cy = self.win.getXSize() // 2, self.win.getYSize() // 2
+        dx, dy = pointer.getX() - cx, pointer.getY() - cy
+        if dx or dy:
+            self.camera_yaw -= dx * self.mouse_sensitivity
+            self.camera_pitch = max(-18.0, min(48.0, self.camera_pitch + dy * self.mouse_sensitivity))
+            self.win.movePointer(0, cx, cy)
+
+    def _update_camera(self):
+        target = self.player.getPos() + Vec3(0, 0, 1.45)
+        if self.first_person:
+            self.camera.setPos(target + Vec3(0, 0, 0.16))
+            self.camera.setHpr(self.camera_yaw, self.camera_pitch, 0)
+            return
+
+        yaw = math.radians(self.camera_yaw)
+        pitch = math.radians(self.camera_pitch)
+        horizontal = self.camera_distance * math.cos(pitch)
+        offset = Vec3(
+            math.sin(yaw) * horizontal,
+            -math.cos(yaw) * horizontal,
+            self.camera_distance * math.sin(pitch) + 0.5
+        )
+        self.camera.setPos(target + offset)
+        self.camera.lookAt(target)
 
     def update(self, task):
-        dt = min(globalClock.getDt(), .05)
+        dt = min(globalClock.getDt(), 0.05)
+        self._update_mouse_look()
+
+        forward = Vec3(math.sin(math.radians(self.camera_yaw)), math.cos(math.radians(self.camera_yaw)), 0)
+        right = Vec3(forward.y, -forward.x, 0)
         move = Vec3(0, 0, 0)
         if self.keys["w"]:
-            move.y += 1
+            move += forward
         if self.keys["s"]:
-            move.y -= 1
-        if self.keys["a"]:
-            move.x -= 1
+            move -= forward
         if self.keys["d"]:
-            move.x += 1
+            move += right
+        if self.keys["a"]:
+            move -= right
 
-        if move.lengthSquared():
+        if move.lengthSquared() > 0:
             move.normalize()
-            self.player.setPos(self.player.getPos() + move * (5 * dt))
+            speed = 8.0 if self.keys["shift"] else 5.0
+            self.player.setPos(self.player.getPos() + move * speed * dt)
+            self.player.setH(math.degrees(math.atan2(move.x, move.y)))
+        self.player.setY(max(-28, min(52, self.player.getY())))
+        self.player.setX(max(-17, min(17, self.player.getX())))
+        self.player_marker.setPos(self.player.getX(), self.player.getY(), 0.035)
 
-        if not self.fps:
-            self.camera.setPos(
-                self.player.getX(), self.player.getY() - 17, 8
-            )
-            self.camera.lookAt(self.player)
+        self._update_camera()
         return Task.cont
 
 
