@@ -374,7 +374,7 @@ class OperationNeon(ShowBase):
         focus = self.player.getPos() + Vec3(0, 0, 1.42)
         if self.first_person:
             self.camera.setPos(focus + Vec3(0, 0, 0.10))
-            self.camera.setHpr(self.camera_yaw, self.camera_pitch, 0)
+            self.camera.setHpr(self.camera_yaw, -self.camera_pitch, 0)
             return
         yaw = math.radians(self.camera_yaw)
         pitch = math.radians(self.camera_pitch)
