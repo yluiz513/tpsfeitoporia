@@ -255,8 +255,8 @@ class OperationNeon(ShowBase):
         lines = LineSegs("shot-tracer")
         lines.setThickness(2.0)
         lines.setColor(1.0, 0.78, 0.32, 0.9)
-        lines.moveTo(start)
-        lines.drawTo(end)
+        lines.moveTo(start.x, start.y, start.z)
+        lines.drawTo(end.x, end.y, end.z)
         node = self.render.attachNewNode(lines.create())
         self.taskMgr.doMethodLater(0.075, self._remove_effect, "remove-tracer", extraArgs=[node], appendTask=True)
 
