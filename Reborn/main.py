@@ -1,6 +1,7 @@
 from direct.showbase.ShowBase import ShowBase
 from direct.task import Task
 from direct.gui.OnscreenText import OnscreenText
+import simplepbr
 from panda3d.core import (
     AmbientLight, DirectionalLight, Vec4, Vec3, WindowProperties
 )
@@ -11,6 +12,7 @@ from weapons import WEAPONS, build_weapon, weapon_summary
 class OperationNeon(ShowBase):
     def __init__(self):
         super().__init__()
+        simplepbr.init()
         self.disableMouse()
         props = WindowProperties()
         props.setSize(1280, 720)
