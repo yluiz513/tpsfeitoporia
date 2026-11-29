@@ -57,6 +57,7 @@ class OperationNeon(ShowBase):
         self.reload_task = None
         self.kills = 0
         self.health = 100
+        self.player_alive = True
         self.message_task = None
         self._center_mouse()
         self._update_camera()
@@ -207,7 +208,7 @@ class OperationNeon(ShowBase):
         head.setPos(0, 0, 1.85)
         head.setScale(0.27, 0.27, 0.27)
         head.setColor(0.72, 0.58, 0.36, 1)
-        target = {"id": target_id, "root": root, "hp": 100, "x": x, "y": y, "body": body}
+        target = {"id": target_id, "root": root, "hp": 100, "x": x, "y": y, "body": body, "cooldown": 0.7 + target_id * 0.25}
         self.targets.append(target)
         return target
 
@@ -215,7 +216,7 @@ class OperationNeon(ShowBase):
         return self.camera.getQuat(self.render).getForward()
 
     def fire(self):
-        if self.reloading or self.fire_cooldown > 0:
+        if not self.player_alive or self.reloading or self.fire_cooldown > 0:
             return
         stats = WEAPON_STATS[self.weapon_name]
         if self.ammo[self.weapon_name] <= 0:
@@ -280,8 +281,56 @@ class OperationNeon(ShowBase):
 
     def _respawn_target(self, target, task):
         target["hp"] = 100
+        target["root"].setPos(target["x"], target["y"], 0)
         target["root"].show()
         target["body"].setColor(0.40, 0.16, 0.12, 1)
+        target["cooldown"] = 1.0
+        return Task.done
+
+    def _update_targets(self, dt):
+        if not self.player_alive:
+            return
+        player_pos = self.player.getPos(self.render)
+        for target in self.targets:
+            if target["hp"] <= 0:
+                continue
+            target["cooldown"] = max(0.0, target["cooldown"] - dt)
+            enemy_pos = target["root"].getPos(self.render)
+            delta = Vec3(player_pos.x - enemy_pos.x, player_pos.y - enemy_pos.y, 0)
+            distance = delta.length()
+            if distance > 7.0:
+                delta.normalize()
+                speed = 1.15 if distance > 12 else 0.65
+                target["root"].setPos(enemy_pos + delta * speed * dt)
+                target["root"].setX(max(-15, min(15, target["root"].getX())))
+                target["root"].setY(max(-20, min(56, target["root"].getY())))
+            if distance < 23.0 and target["cooldown"] <= 0:
+                target["cooldown"] = 1.55
+                start = enemy_pos + Vec3(0, 0, 1.35)
+                end = player_pos + Vec3(0, 0, 1.25)
+                self._draw_tracer(start, end)
+                self._damage_player(7)
+
+    def _damage_player(self, amount):
+        if not self.player_alive:
+            return
+        self.health = max(0, self.health - amount)
+        if self.health <= 0:
+            self.player_alive = False
+            self.player.hide()
+            self.player_marker.hide()
+            self._set_message("VOCÊ FOI ELIMINADO — retornando...")
+            self.taskMgr.doMethodLater(2.5, self._respawn_player, "player-respawn")
+        self._refresh_hud()
+
+    def _respawn_player(self, task):
+        self.player.setPos(0, -9, 0)
+        self.player.show()
+        self.player_marker.show()
+        self.health = 100
+        self.player_alive = True
+        self._set_message("VOCÊ VOLTOU AO COMBATE")
+        self._refresh_hud()
         return Task.done
 
     # ------------------------------------------------------------------
@@ -356,7 +405,7 @@ class OperationNeon(ShowBase):
         self.select_weapon(self.weapon_names[index])
 
     def select_weapon(self, name):
-        if name not in self.weapon_names:
+        if self.reloading or name not in self.weapon_names:
             return
         self.weapon_index = self.weapon_names.index(name)
         self.weapon_name = name
@@ -459,11 +508,13 @@ class OperationNeon(ShowBase):
             speed = 8.0 if self.keys["shift"] else 5.0
             self.player.setPos(self.player.getPos() + movement * speed * dt)
 
-        self.player.setX(max(-16, min(16, self.player.getX())))
-        self.player.setY(max(-24, min(58, self.player.getY())))
-        # Face the direction the camera is aiming; movement remains camera-relative.
-        self.player.setH(self.camera_yaw)
-        self.player_marker.setPos(self.player.getX(), self.player.getY(), 0.025)
+        if self.player_alive:
+            self.player.setX(max(-16, min(16, self.player.getX())))
+            self.player.setY(max(-24, min(58, self.player.getY())))
+            # Face the direction the camera is aiming; movement remains camera-relative.
+            self.player.setH(self.camera_yaw)
+            self.player_marker.setPos(self.player.getX(), self.player.getY(), 0.025)
+            self._update_targets(dt)
         self._update_camera()
         return Task.cont
 
