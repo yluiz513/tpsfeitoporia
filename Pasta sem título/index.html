@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090e12" />
+    <link rel="icon" href="assets/operation-neon-logo.svg" type="image/svg+xml" />
+    <title>Operation Neon — Zona de Conflito</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="mobile-controls.js"></script>
+  </head>
+  <body>
+    <main id="game-shell">
+      <canvas id="game" aria-label="Jogo 3D de tiro em terceira pessoa"></canvas>
+      <div class="screen-shade"></div>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Operation Neon">
+          <span class="brand-mark"><img src="assets/operation-neon-logo.svg" alt="" /></span>
+          <span><strong>OPERATION NEON</strong><small>OPERADOR · <b id="operator-name">VANGUARD</b></small></span>
+        </a>
+        <div class="top-objective"><span>MISSÃO ATIVA</span><strong id="objective">ELIMINE OS HOSTIS</strong></div>
+        <div class="topbar-actions">
+          <div class="coin-balance" aria-label="Saldo de moedas"><span>◈</span><b id="coin-count">0</b><i>+</i></div>
+          <div class="signal"><i></i> ONLINE</div>
+        </div>
+      </header>
+
+      <section class="hud" id="hud">
+        <aside class="mission-card"><span>ÁREA DE OPERAÇÕES</span><strong id="map-label">DISTRITO ZERO</strong><small><span id="round-label">ONDA</span> <b id="wave">01</b> <i></i> HOSTIS <b id="enemy-count">04</b></small></aside>
+        <div class="zone-status" id="zone-status" hidden><i></i><span>ZONA AZUL <b id="zone-timer">1:30</b></span></div>
+        <div class="crosshair" id="crosshair"><i></i><b></b></div>
+        <div class="pickup-prompt" id="pickup-prompt" hidden><kbd>T</kbd><span>PEGAR ARMA</span><strong id="pickup-name">ARMA NO CHÃO</strong></div>
+        <div class="hit-marker" id="hit-marker">×</div>
+        <div class="scan-overlay" id="scan-overlay"></div>
+        <div class="online-player-tags" id="online-player-tags"></div>
+        <div class="mobile-touch-controls" id="mobile-touch-controls" hidden>
+          <div class="mobile-aim-zone" id="mobile-aim-zone" aria-label="Arraste para mirar"></div>
+          <div class="mobile-joystick" id="mobile-joystick" aria-label="Controle de movimento">
+            <i id="mobile-joystick-handle"></i>
+          </div>
+          <div class="mobile-action-grid">
+            <button type="button" data-mobile-action="special" aria-label="Ativar habilidade">J · PODER</button>
+            <button type="button" data-mobile-action="reload" aria-label="Recarregar">R · RECARGA</button>
+            <button type="button" data-mobile-action="interact" aria-label="Coletar item">T · PEGAR</button>
+            <button type="button" data-mobile-action="evolve" aria-label="Evoluir arma">Z · EVOLUIR</button>
+            <button type="button" data-mobile-action="mark" aria-label="Marcar oponente">F · MARCAR</button>
+            <button type="button" data-mobile-action="breach" aria-label="Demolir defesa">G · DEMOLIR</button>
+          </div>
+          <button class="mobile-jump" type="button" data-mobile-action="jump" aria-label="Pular">PULAR</button>
+          <button class="mobile-crouch" type="button" data-mobile-action="crouch" aria-label="Agachar" aria-pressed="false">AGACHAR</button>
+          <button class="mobile-weapon-prev" type="button" data-mobile-action="weapon-prev" aria-label="Arma anterior">‹</button>
+          <button class="mobile-weapon-next" type="button" data-mobile-action="weapon-next" aria-label="Próxima arma">›</button>
+          <button class="mobile-pause" type="button" data-mobile-action="pause" aria-label="Pausar partida">Ⅱ</button>
+        </div>
+        <div class="ability-panel">
+          <button class="ability-chip" id="special-chip" type="button"><kbd>J</kbd><span id="special-name">ESPECIAL</span><b id="special-status">PRONTO</b></button>
+          <button class="ability-chip evolution-chip" id="evolve-chip" type="button" hidden><kbd>Z</kbd><span>EVOLUIR</span><b id="evolve-status">0/2</b></button>
+          <div class="ability-chip" id="scan-chip"><kbd>Q</kbd><span>RADAR</span><b id="scan-status">PRONTO</b></div>
+          <div class="ability-chip" id="mark-chip"><kbd>F</kbd><span>MARCAR</span><b id="mark-status">ALVO</b></div>
+          <div class="ability-chip" id="breach-chip"><kbd>G</kbd><span>DEMOLIR</span><b id="breach-status">PRONTO</b></div>
+        </div>
+        <button class="crouch-button" id="crouch-button" type="button" aria-pressed="false"><kbd>SHIFT</kbd><span>AGACHAR</span></button>
+        <button class="touch-fire-button" id="touch-fire-button" type="button" aria-label="Segure para disparar"><span>◉</span><b>ATIRAR</b></button>
+
+        <section class="status-panel">
+          <div class="operator-icon"><span></span><i></i></div>
+          <div class="status-bars">
+            <div class="stat-label"><span id="operator-hud-name">VANGUARD <b>01</b></span><strong id="health-text">100</strong></div>
+            <div class="meter"><i id="health-bar"></i></div>
+            <div class="shield-label"><span>ESCUDO TÁTICO <b id="shield-text">100%</b></span></div>
+            <div class="meter shield-meter"><i id="shield-bar"></i></div>
+          </div>
+        </section>
+        <section class="weapon-panel">
+          <div class="equipped-weapon-art">
+            <img id="equipped-weapon-image" src="assets/weapons/mx15.svg" alt="Ilustração da MX15" />
+            <span><small>ARMA EQUIPADA</small><b id="weapon-art-name">MX15</b></span>
+          </div>
+          <div class="weapon-slots" aria-label="Armas carregadas; use as teclas de 1 a 8 para trocar">
+            <span class="weapon-slot active" data-weapon-index="0"><kbd>1</kbd><b class="weapon-slot-name">MX15</b></span>
+            <span class="weapon-slot" data-weapon-index="1" hidden><kbd>2</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="2" hidden><kbd>3</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="3" hidden><kbd>4</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="4" hidden><kbd>5</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="5" hidden><kbd>6</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="6" hidden><kbd>7</kbd><b class="weapon-slot-name">—</b></span>
+            <span class="weapon-slot" data-weapon-index="7" hidden><kbd>8</kbd><b class="weapon-slot-name">—</b></span>
+          </div>
+          <div class="weapon-name"><small id="weapon-type">ARMA DE CURTO ALCANCE</small><strong id="weapon-name">MX15</strong><small class="weapon-level" id="weapon-level" hidden></small></div>
+          <div class="ammo"><strong id="ammo">15</strong><span>/ <b id="reserve">200</b></span></div>
+          <div class="reload-track"><i id="reload-bar"></i></div>
+        </section>
+
+        <aside class="minimap"><canvas id="map" width="160" height="160"></canvas><span>NAV // <b id="minimap-label">DZ-04</b></span></aside>
+        <div class="cover-hint" id="cover-hint"><b>COBERTURA</b> · FIQUE ATRÁS DE UMA BARREIRA</div>
+        <div class="shield-hint" id="shield-hint">ESCUDO ATIVO <span>· FRENTE PROTEGIDA</span></div>
+        <div class="killfeed" id="killfeed"></div>
+        <div class="damage-vignette" id="damage-vignette"></div>
+      </section>
+
+      <section class="menu-screen" id="menu-screen">
+        <div class="menu-layout">
+          <nav class="menu-rail" aria-label="Navegação do lobby">
+            <div class="rail-caption">MENU PRINCIPAL</div>
+            <button class="menu-tab active" data-page="operation"><i>⌂</i><span>LOBBY</span></button>
+            <button class="menu-tab" data-page="characters"><i>♙</i><span>PERSONAGEM</span></button>
+            <button class="menu-tab" data-page="locker"><i>◈</i><span>LOJA</span></button>
+            <button class="menu-tab" data-page="pass"><i>▤</i><span>PASSE DE BATALHA</span></button>
+            <button class="menu-tab" data-page="online"><i>◎</i><span>ONLINE</span></button>
+            <button class="menu-tab" data-page="settings"><i>⚙</i><span>CONFIGURAÇÕES</span></button>
+            <button class="rail-event" data-open-page="pass"><span>TEMPORADA 01</span><b>RECOMPENSAS<br />ESPECIAIS</b><i>VER PASSE ↗</i></button>
+          </nav>
+          <div class="lobby-stage">
+            <div class="stage-location"><i></i><span>BASE DE OPERAÇÕES</span><b id="lobby-map-name">ILHA NEON</b><small id="lobby-map-landmark">DISTRITO NEON</small></div>
+            <div class="stage-caption"><span>OPERADOR EM DESTAQUE</span><strong id="lobby-name">VANGUARD</strong><small>VISUAL PERSONALIZÁVEL</small></div>
+          </div>
+          <div class="loadout-card">
+            <div class="loadout-heading"><span>PARTIDA</span><span class="rank">◆ <b>PRONTO</b></span></div>
+            <section class="menu-page active" id="page-operation">
+              <label class="username-field" for="username-input"><span>NOME DO OPERADOR</span><input id="username-input" maxlength="18" autocomplete="nickname" value="VANGUARD" /></label>
+              <div class="option-heading mode-heading"><span>SELECIONE SEU MODO</span><small>MATCHMAKING LOCAL</small></div>
+              <div class="mode-options">
+                <button class="mode-option active" data-mode="squad"><span class="mode-icon">4v4</span><span><b>ESQUADRÃO</b><small>4 OPERADORES VS 4</small></span><i>✓</i></button>
+                <button class="mode-option" data-mode="battle-royale"><span class="mode-icon">BR</span><span><b>BATTLE ROYALE</b><small>12 JOGADORES · SOLO</small></span><i>✓</i></button>
+              </div>
+              <div class="option-heading"><span>UNIFORME EQUIPADO</span><small id="equipped-skin-label">FANTASMA</small></div>
+              <div class="outfit-options">
+                <button class="outfit-option selected" data-outfit="urban" aria-label="Uniforme urbano"><span class="outfit-swatch urban-swatch"><i></i></span><span><b>FANTASMA</b><small>URBANO</small></span><i class="option-check">✓</i></button>
+                <button class="outfit-option" data-outfit="desert" aria-label="Uniforme desértico"><span class="outfit-swatch desert-swatch"><i></i></span><span><b>AREIA</b><small>DESÉRTICO</small></span><i class="option-check">✓</i></button>
+                <button class="outfit-option" data-outfit="forest" aria-label="Uniforme floresta"><span class="outfit-swatch forest-swatch"><i></i></span><span><b>VÉRTICE</b><small>FLORESTA</small></span><i class="option-check">✓</i></button>
+              </div>
+              <div class="option-heading map-heading"><span>SELECIONE A OPERAÇÃO</span><small>MAPAS</small></div>
+              <div class="map-options">
+                <button class="map-option selected" data-map="city"><span class="map-art city-art"><i></i><i></i><i></i></span><span><b>ILHA NEON</b><small>DISTRITO URBANO · DIA</small></span><i class="map-check">✓</i></button>
+                <button class="map-option" data-map="desert"><span class="map-art desert-art"><i></i><i></i><i></i></span><span><b>ILHA DO POSTO</b><small>FRONTEIRA · POEIRA</small></span><i class="map-check">✓</i></button>
+                <button class="map-option" data-map="forest"><span class="map-art forest-art"><i></i><i></i><i></i></span><span><b>MATA SOMBRIA</b><small>SANTUÁRIO VERDE</small></span><i class="map-check">✓</i></button>
+                <button class="map-option" data-map="harbor"><span class="map-art harbor-art"><i></i><i></i><i></i></span><span><b>PORTO CELESTE</b><small>DOCA CELESTE</small></span><i class="map-check">✓</i></button>
+                <button class="map-option" data-map="arctic"><span class="map-art arctic-art"><i></i><i></i><i></i></span><span><b>BASE GLACIAL</b><small>ESTAÇÃO BOREAL</small></span><i class="map-check">✓</i></button>
+                <button class="map-option random-map-option" data-map="random"><span class="map-art random-art"><i></i><i></i><i></i></span><span><b>MAPA ALEATÓRIO</b><small>SORTEIO ENTRE ILHAS</small></span><i class="map-check">✓</i></button>
+              </div>
+              <button class="play-button" id="start-button"><span>JOGAR AGORA</span><b>▶</b></button>
+              <div class="quick-controls"><kbd>T</kbd> PEGAR ITEM <kbd>J</kbd> ESPECIAL <kbd>1–8</kbd> ARMAS COLETADAS</div>
+              <div class="menu-foot"><span>ARSENAL ENCONTRADO EM CAMPO</span><span>ILHA ABERTA · 4V4</span></div>
+            </section>
+            <section class="menu-page" id="page-characters" hidden>
+              <div class="page-title"><span>SELEÇÃO DE OPERADORES</span><b>4 ESPECIALISTAS</b></div>
+              <div class="character-feature">
+                <div class="character-portrait" id="character-portrait"><i></i><b>V</b></div>
+                <span class="character-feature-copy"><small>OPERADOR SELECIONADO</small><strong id="lobby-operator-title">VANGUARD</strong><em id="character-role">DEFESA</em></span>
+              </div>
+              <div class="character-ability-summary"><kbd>J</kbd><span><b id="character-ability-name">PULSO DE ESCUDO</b><small id="character-ability-description">Restaura o escudo e concede proteção breve.</small></span></div>
+              <div class="shooter-rank-card">
+                <img class="rank-insignia" id="shooter-rank-icon" src="assets/ranks/bronze.svg" alt="Insígnia Bronze" />
+                <div class="shooter-rank-info">
+                  <small>PATENTE DE ATIRADOR · ONLINE</small>
+                  <strong id="shooter-rank-name">BRONZE</strong>
+                  <div class="rank-progress"><i id="shooter-rank-progress"></i></div>
+                  <span><b id="shooter-rank-xp">0</b> PTS · <em id="shooter-rank-next">150 PTS PARA FERRO</em></span>
+                  <small class="special-rank-label" id="shooter-special-rank" hidden>INSÍGNIA COSMÉTICA LOCAL · COPILOT</small>
+                  <small class="rank-rule">PONTOS SÓ EM PARTIDAS ONLINE · VITÓRIA +30 · PARTICIPAÇÃO +10</small>
+                </div>
+              </div>
+              <div class="character-roster">
+                <button class="character-option active" data-operator="vanguard"><i>V</i><span><b>VANGUARD</b><small>Escudo reforçado</small></span></button>
+                <button class="character-option" data-operator="scout"><i>N</i><span><b>NOVA</b><small>Reconhecimento</small></span></button>
+                <button class="character-option" data-operator="medic"><i>L</i><span><b>LUMA</b><small>Suporte médico</small></span></button>
+                <button class="character-option" data-operator="striker"><i>K</i><span><b>KAI</b><small>Assalto veloz</small></span></button>
+              </div>
+              <p class="page-description">Cada operador traz uma passiva exclusiva e uma habilidade tática ativada por <kbd>J</kbd>.</p>
+            </section>
+            <section class="menu-page" id="page-locker" hidden>
+              <div class="page-title"><span>LOJA & VESTIÁRIO</span><b>MOEDAS <i id="locker-coins">0</i> ◈</b></div>
+              <p class="page-description">Misture peças para montar seu próprio operador. Recompensas dos passes liberam novos visuais.</p>
+              <div class="wardrobe-parts">
+                <section class="wardrobe-section">
+                  <div class="wardrobe-heading"><span>PARTE DE CIMA</span><small>JAQUETAS</small></div>
+                  <div class="gear-options">
+                    <button class="gear-option equipped" data-slot="top" data-item="uniform" style="--gear-color:#53675d"><i class="gear-swatch"></i><b>UNIFORME</b><small class="gear-state">EQUIPADO</small></button>
+                    <button class="gear-option" data-slot="top" data-item="casual" style="--gear-color:#52677a"><i class="gear-swatch"></i><b>MOLETOM</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="top" data-item="street" style="--gear-color:#386875"><i class="gear-swatch"></i><b>URBANA</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="top" data-item="tee" style="--gear-color:#9b6b4c"><i class="gear-swatch"></i><b>CAMISETA</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="top" data-item="bomber" style="--gear-color:#80504e"><i class="gear-swatch"></i><b>BOMBER</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option marksman-gear" data-slot="top" data-item="marksman" style="--gear-color:#334c54"><i class="gear-swatch"></i><b>CAMISA DE PATENTE</b><small class="gear-state">OURO · 400 XP</small></button>
+                    <button class="gear-option" data-slot="top" data-item="ember" style="--gear-color:#a84b35"><i class="gear-swatch"></i><b>BRASA</b><small class="gear-state">BLOQUEADO</small></button>
+                    <button class="gear-option" data-slot="top" data-item="neon" style="--gear-color:#60428a"><i class="gear-swatch"></i><b>NEON</b><small class="gear-state">BLOQUEADO</small></button>
+                    <button class="gear-option ultra-rare" data-slot="top" data-item="astral" style="--gear-color:#493282"><i class="gear-swatch"></i><b>JAQUETA ASTRAL</b><small class="gear-state">RELÍQUIA · NÍVEL 6</small></button>
+                    <button class="gear-option" data-slot="top" data-item="boreal" style="--gear-color:#708d94"><i class="gear-swatch"></i><b>BOREAL</b><small class="gear-state">BASTIÃO · NÍVEL 2</small></button>
+                    <button class="gear-option" data-slot="top" data-item="redline" style="--gear-color:#853b3c"><i class="gear-swatch"></i><b>LINHA RUBRA</b><small class="gear-state">FRONTEIRA · NÍVEL 2</small></button>
+                  </div>
+                </section>
+                <section class="wardrobe-section">
+                  <div class="wardrobe-heading"><span>CALÇAS</span><small>PERSONALIZE</small></div>
+                  <div class="gear-options">
+                    <button class="gear-option equipped" data-slot="pants" data-item="uniform" style="--gear-color:#46564a"><i class="gear-swatch"></i><b>UNIFORME</b><small class="gear-state">EQUIPADO</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="cargo" style="--gear-color:#52623e"><i class="gear-swatch"></i><b>CARGO</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="jeans" style="--gear-color:#394d70"><i class="gear-swatch"></i><b>JEANS</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="joggers" style="--gear-color:#353b43"><i class="gear-swatch"></i><b>JOGGER</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="frost" style="--gear-color:#78939b"><i class="gear-swatch"></i><b>GEADA</b><small class="gear-state">BLOQUEADO</small></button>
+                    <button class="gear-option ultra-rare" data-slot="pants" data-item="astral" style="--gear-color:#8c62dc"><i class="gear-swatch"></i><b>CALÇA ASTRAL</b><small class="gear-state">RELÍQUIA · NÍVEL 12</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="boreal" style="--gear-color:#526c78"><i class="gear-swatch"></i><b>BOREAL</b><small class="gear-state">BASTIÃO · NÍVEL 4</small></button>
+                    <button class="gear-option" data-slot="pants" data-item="redline" style="--gear-color:#562f36"><i class="gear-swatch"></i><b>LINHA RUBRA</b><small class="gear-state">FRONTEIRA · NÍVEL 4</small></button>
+                  </div>
+                </section>
+                <section class="wardrobe-section">
+                  <div class="wardrobe-heading"><span>ACESSÓRIO DE CABEÇA</span><small>ESCOLHA O ESTILO</small></div>
+                  <div class="gear-options">
+                    <button class="gear-option" data-slot="head" data-item="none" style="--gear-color:#a47d61"><i class="gear-swatch"></i><b>SEM ACESSÓRIO</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option equipped" data-slot="head" data-item="helmet" style="--gear-color:#7d9082"><i class="gear-swatch"></i><b>CAPACETE</b><small class="gear-state">EQUIPADO</small></button>
+                    <button class="gear-option" data-slot="head" data-item="cap" style="--gear-color:#b08a54"><i class="gear-swatch"></i><b>BOINA</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="head" data-item="visor" style="--gear-color:#47cbd6"><i class="gear-swatch"></i><b>VISOR</b><small class="gear-state">BLOQUEADO</small></button>
+                    <button class="gear-option ultra-rare" data-slot="head" data-item="astral" style="--gear-color:#493282"><i class="gear-swatch"></i><b>ELMO ASTRAL</b><small class="gear-state">RELÍQUIA · NÍVEL 7</small></button>
+                    <button class="gear-option" data-slot="head" data-item="boreal" style="--gear-color:#718c94"><i class="gear-swatch"></i><b>BOREAL</b><small class="gear-state">BASTIÃO · NÍVEL 7</small></button>
+                    <button class="gear-option" data-slot="head" data-item="redline" style="--gear-color:#71333e"><i class="gear-swatch"></i><b>RUBRO</b><small class="gear-state">FRONTEIRA · NÍVEL 7</small></button>
+                  </div>
+                </section>
+                <section class="wardrobe-section">
+                  <div class="wardrobe-heading"><span>CABELOS</span><small>ESTILIZE SEU OPERADOR</small></div>
+                  <div class="gear-options">
+                    <button class="gear-option equipped" data-slot="hair" data-item="short" style="--gear-color:#342c28"><i class="gear-swatch"></i><b>CURTO</b><small class="gear-state">EQUIPADO</small></button>
+                    <button class="gear-option" data-slot="hair" data-item="fade" style="--gear-color:#272322"><i class="gear-swatch"></i><b>DEGRADÊ</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="hair" data-item="curls" style="--gear-color:#30231f"><i class="gear-swatch"></i><b>CACHOS</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option" data-slot="hair" data-item="long" style="--gear-color:#593a2c"><i class="gear-swatch"></i><b>RABO DE CAVALO</b><small class="gear-state">EQUIPAR</small></button>
+                    <button class="gear-option ultra-rare" data-slot="hair" data-item="astral" style="--gear-color:#9168d6"><i class="gear-swatch"></i><b>CABELO COMETA</b><small class="gear-state">RELÍQUIA · NÍVEL 8</small></button>
+                  </div>
+                </section>
+              </div>
+              <div class="store-grid wardrobe-grid">
+                <article class="store-card">
+                  <div class="skin-preview urban-preview"><i></i><b>01</b></div>
+                  <div class="store-info"><strong>FANTASMA</strong><small>URBANO</small><span>PADRÃO</span><button class="store-action" data-skin="urban"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="skin-preview desert-preview"><i></i><b>02</b></div>
+                  <div class="store-info"><strong>AREIA</strong><small>DESÉRTICO</small><span>PADRÃO</span><button class="store-action" data-skin="desert"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="skin-preview forest-preview"><i></i><b>03</b></div>
+                  <div class="store-info"><strong>VÉRTICE</strong><small>FLORESTA</small><span>PADRÃO</span><button class="store-action" data-skin="forest"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="skin-preview ember-preview"><i></i><b>04</b></div>
+                  <div class="store-info"><strong>BRASA</strong><small>UNIFORME DE ASSALTO</small><span>150 ◈</span><button class="store-action" data-skin="ember"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="skin-preview arctic-preview"><i></i><b>05</b></div>
+                  <div class="store-info"><strong>GEADA</strong><small>UNIFORME POLAR</small><span>250 ◈</span><button class="store-action" data-skin="arctic"></button></div>
+                </article>
+              </div>
+              <div class="page-title weapon-skin-heading"><span>SKINS DE ARMAS</span><b>APENAS VISUAIS</b></div>
+              <p class="page-description">Personalize o acabamento do seu arsenal. As skins não alteram o dano.</p>
+              <div class="store-grid weapon-skin-grid">
+                <article class="store-card">
+                  <div class="weapon-skin-preview standard-finish"><i></i><b>01</b></div>
+                  <div class="store-info"><strong>PADRÃO</strong><small>ACABAMENTO DE CAMPO</small><span>GRÁTIS</span><button class="weapon-skin-action" data-weapon-skin="standard" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview pulse-finish"><i></i><b>02</b></div>
+                  <div class="store-info"><strong>PULSO NEON</strong><small>AZUL ELÉTRICO</small><span>180 ◈</span><button class="weapon-skin-action" data-weapon-skin="pulse" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview ember-finish"><i></i><b>03</b></div>
+                  <div class="store-info"><strong>BRASA</strong><small>BRILHO TÁTICO</small><span>220 ◈</span><button class="weapon-skin-action" data-weapon-skin="ember" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview prism-finish"><i></i><b>04</b></div>
+                  <div class="store-info"><strong>PRISMA</strong><small>ACABAMENTO RARO</small><span>300 ◈</span><button class="weapon-skin-action" data-weapon-skin="prism" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview starfall-finish"><i></i><b>05</b></div>
+                  <div class="store-info"><strong>CHUVA ESTELAR</strong><small>RELÍQUIA ASTRAL</small><span>PASSE</span><button class="weapon-skin-action" data-weapon-skin="starfall" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview astral-finish"><i></i><b>06</b></div>
+                  <div class="store-info"><strong>FENDA ASTRAL</strong><small>RELÍQUIA ASTRAL</small><span>PASSE</span><button class="weapon-skin-action" data-weapon-skin="astral" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview boreal-finish"><i></i><b>07</b></div>
+                  <div class="store-info"><strong>GELO BOREAL</strong><small>BASTIÃO BOREAL</small><span>PASSE</span><button class="weapon-skin-action" data-weapon-skin="boreal" type="button"></button></div>
+                </article>
+                <article class="store-card">
+                  <div class="weapon-skin-preview redline-finish"><i></i><b>08</b></div>
+                  <div class="store-info"><strong>LINHA RUBRA</strong><small>FRONTEIRA RUBRA</small><span>PASSE</span><button class="weapon-skin-action" data-weapon-skin="redline" type="button"></button></div>
+                </article>
+              </div>
+              <button class="text-button" data-open-page="pass">VER PASSE DE BATALHA ↗</button>
+            </section>
+            <section class="menu-page" id="page-pass" hidden>
+              <div class="page-title"><span>TRILHAS DE RECOMPENSA</span><b>TEMPORADA <i>01</i></b></div>
+              <div class="pass-choices">
+                <button class="pass-choice active" data-pass="tactical"><b>OPERAÇÃO</b><small>TÁTICO</small></button>
+                <button class="pass-choice" data-pass="neon"><b>FESTIVAL</b><small>NEON</small></button>
+                <button class="pass-choice rare" data-pass="legendary"><b>RELÍQUIA</b><small>ULTRARRARO</small></button>
+                <button class="pass-choice boreal-choice" data-pass="boreal"><b>BASTIÃO</b><small>BOREAL</small></button>
+                <button class="pass-choice redline-choice" data-pass="redline"><b>FRONTEIRA</b><small>RUBRA</small></button>
+              </div>
+              <p class="page-description" id="pass-description">Ganhe XP jogando com a trilha selecionada e resgate as recompensas.</p>
+              <div class="pass-level"><span>NÍVEL <b id="pass-level">01</b></span><strong><i id="pass-xp">0</i> / 100 XP</strong></div>
+              <div class="pass-track"><i id="pass-progress"></i></div>
+              <div class="rare-pass-feature"><i class="rare-pants-icon"></i><span><b>RECOMPENSA MÍTICA · NÍVEL 12</b><strong>CONJUNTO ASTRAL</strong><small>JAQUETA · ELMO · CABELO · CALÇA ASTRAL FINAL</small></span></div>
+              <div class="pass-reward"><span class="reward-icon" id="pass-reward-icon">◈</span><span><b id="pass-reward-name">PRÓXIMA RECOMPENSA</b><small id="pass-reward-detail">50 MOEDAS</small></span><strong id="pass-reward-value">+50</strong></div>
+              <button class="play-button claim-button" id="claim-reward"><span id="claim-label">RESGATAR RECOMPENSA</span><b id="claim-count">0</b></button>
+              <p class="pass-note" id="pass-note">Ganhe XP durante as partidas para liberar recompensas.</p>
+            </section>
+            <section class="menu-page" id="page-online" hidden>
+              <div class="page-title"><span>CONTA E MULTIPLAYER</span><b>PVP · ATÉ 35 JOGADORES</b></div>
+              <p class="page-description">Crie uma conta protegida e entre em uma sala privada por código para jogar PvP online.</p>
+              <form class="account-form" id="account-form">
+                <label for="account-username">NOME DE USUÁRIO</label>
+                <input id="account-username" name="username" minlength="3" maxlength="18" pattern="[A-Za-z0-9_]{3,18}" autocomplete="username" required />
+                <label for="account-password">SENHA</label>
+                <input id="account-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required />
+                <div class="account-actions">
+                  <button type="submit" value="login">ENTRAR</button>
+                  <button type="submit" value="register">CRIAR CONTA</button>
+                </div>
+                <small class="security-note">Senha armazenada como hash no servidor; nunca salve sua senha aqui.</small>
+              </form>
+              <section class="account-session" id="account-session" hidden>
+                <div class="account-welcome"><span>SESSÃO PROTEGIDA</span><b id="account-name"></b></div>
+                <button class="account-logout" id="account-logout" type="button">SAIR DA CONTA</button>
+              </section>
+              <section class="room-controls" id="room-controls" hidden>
+                <div class="matchmaking-controls">
+                  <label for="matchmaking-region">BUSCA REGIONAL · REGIÃO PREFERIDA</label>
+                  <div class="matchmaking-row">
+                    <select id="matchmaking-region">
+                      <option value="brazil">BRASIL</option>
+                      <option value="south-america">AMÉRICA DO SUL</option>
+                      <option value="north-america">AMÉRICA DO NORTE</option>
+                      <option value="europe">EUROPA</option>
+                      <option value="asia-pacific">ÁSIA-PACÍFICO</option>
+                    </select>
+                    <button id="matchmaking-button" type="button">JOGAR COM ALEATÓRIOS</button>
+                  </div>
+                  <small>Encontre jogadores que escolheram a mesma região. Sua localização não é rastreada.</small>
+                </div>
+                <div class="room-actions">
+                  <button id="create-room-button" type="button">CRIAR SALA</button>
+                  <label for="room-code-input">CÓDIGO DA SALA</label>
+                  <div class="room-join-row"><input id="room-code-input" maxlength="6" autocomplete="off" /><button id="join-room-button" type="button">ENTRAR</button></div>
+                </div>
+                <div class="room-card" id="room-card" hidden>
+                  <div><small>CÓDIGO PARA CONVIDAR</small><strong id="room-code"></strong><button id="copy-room-code" type="button" aria-label="Copiar código da sala">COPIAR</button></div>
+                  <ul id="room-player-list" aria-label="Jogadores na sala"></ul>
+                  <p class="room-capacity" id="room-capacity"></p>
+                  <button id="start-online-button" type="button" hidden>INICIAR PARTIDA</button>
+                  <button id="leave-room-button" type="button">SAIR DA SALA</button>
+                </div>
+              </section>
+              <p class="online-status" id="online-status" role="status" aria-live="polite">Inicie o servidor multiplayer para conectar.</p>
+              <section class="profile-backup" aria-labelledby="profile-backup-title">
+                <h3 id="profile-backup-title">BACKUP DO PERFIL</h3>
+                <p>Leve seu nick, patente, moedas, roupas, passes e skins para outro navegador.</p>
+                <div class="profile-backup-actions">
+                  <button id="export-profile-button" type="button">SALVAR BACKUP .TXT</button>
+                  <button id="choose-profile-file" type="button">ESCOLHER ARQUIVO .TXT</button>
+                  <input id="profile-backup-file" type="file" accept=".txt,text/plain" hidden />
+                  <button id="import-profile-button" type="button" disabled>LER E SALVAR PERFIL</button>
+                </div>
+                <p class="profile-backup-status" id="profile-backup-status" role="status" aria-live="polite">Salve um backup neste navegador ou escolha um arquivo para restaurar.</p>
+                <small>O arquivo inclui apenas o perfil do jogo; não inclui senha nem sessão da conta online.</small>
+              </section>
+              <p class="server-note">Para jogar pela internet, o servidor precisa ficar hospedado com HTTPS. Este projeto não envia contas para terceiros.</p>
+            </section>
+            <section class="menu-page" id="page-settings" hidden>
+              <div class="page-title"><span>DESEMPENHO DO JOGO</span><b>PC / NOTEBOOK</b></div>
+              <p class="page-description">Reduza os efeitos e a resolução para priorizar fluidez em computadores mais simples.</p>
+              <label class="settings-field" for="graphics-quality">
+                <span><b>QUALIDADE GRÁFICA</b><small>Define resolução e sombras</small></span>
+                <select id="graphics-quality">
+                  <option value="performance">Desempenho</option>
+                  <option value="balanced">Equilibrado</option>
+                  <option value="high">Alto</option>
+                </select>
+              </label>
+              <label class="settings-field" for="fps-limit">
+                <span><b>LIMITE DE QUADROS</b><small>Limitar pode reduzir uso do PC</small></span>
+                <select id="fps-limit">
+                  <option value="30">30 FPS</option>
+                  <option value="60">60 FPS</option>
+                  <option value="0">Sem limite</option>
+                </select>
+              </label>
+              <div class="settings-tip" role="status" aria-live="polite" id="settings-status">Configurações salvas neste navegador.</div>
+            </section>
+          </div>
+        </div>
+        <div class="menu-footer"><span><i>●</i> ILHA NEON <b>///</b> LOBBY DE OPERAÇÕES</span><span>OPERATION NEON · JOGO LOCAL <a href="mobile.html">VERSÃO MOBILE ↗</a></span></div>
+      </section>
+
+      <section class="pause-screen" id="pause-screen">
+        <div class="pause-card"><span>OPERAÇÃO EM ESPERA</span><h2>PAUSADO</h2><p>Seu esquadrão está aguardando.</p><button id="resume-button">VOLTAR À MISSÃO</button><button class="secondary-button" id="menu-button">VOLTAR AO MENU</button></div>
+      </section>
+      <section class="game-over" id="game-over">
+        <div class="game-over-card"><span>RELATÓRIO DE MISSÃO</span><h2 id="game-over-title">VOCÊ FOI ELIMINADO</h2><p id="game-over-copy">Reagrupe e tente outra vez.</p><button id="restart-button">REINICIAR OPERAÇÃO <b>↗</b></button></div>
+      </section>
+      <div class="toast" id="toast"></div>
+    </main>
+    <script type="module" src="game.js"></script>
+    <script type="module" src="online.js"></script>
+  </body>
+</html>

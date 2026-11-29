@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">FERRO rank insignia</title>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f8ffff"/>
+      <stop offset=".45" stop-color="#b8c5c8"/>
+      <stop offset="1" stop-color="#27343d"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M50 5 88 23v31c0 20-15 33-38 41C27 87 12 74 12 54V23z" fill="#111c24" stroke="url(#metal)" stroke-width="4"/>
+  <path d="M50 13 80 27v27c0 15-11 26-30 34-19-8-30-19-30-34V27z" fill="#263741" stroke="#b8c5c8" stroke-opacity=".7" stroke-width="2"/>
+  <g fill="url(#metal)" filter="url(#glow)"><path d="M50 25 72 38 66 64 50 75 34 64 28 38z"/><path d="M39 42h22M37 50h26M40 58h20" fill="none" stroke="#17232b" stroke-width="4"/></g>
+  <path d="M28 82h44" stroke="#b8c5c8" stroke-width="2" opacity=".8"/>
+</svg>

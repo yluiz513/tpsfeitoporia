@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 116" role="img" aria-labelledby="title desc">
+  <title id="title">VIPER-9 weapon art</title>
+  <desc id="desc">SUBMACHINE GUN equipment illustration for Operation Neon.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#213541" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#101b28" stop-opacity=".62"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#aab9ba"/>
+      <stop offset=".42" stop-color="#556972"/>
+      <stop offset="1" stop-color="#26343d"/>
+    </linearGradient>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0V12" fill="none" stroke="#d7f0f3" stroke-opacity=".055"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="258" height="114" rx="8" fill="url(#panel)" stroke="#f0b467" stroke-opacity=".38"/>
+  <rect x="1" y="1" width="258" height="114" rx="8" fill="url(#grid)"/>
+  <path d="M16 91h228" stroke="#f0b467" stroke-opacity=".2"/>
+  <text x="17" y="20" fill="#f0b467" font-family="Arial,sans-serif" font-size="7" font-weight="700" letter-spacing="1.7">SUBMACHINE GUN</text>
+  <text x="242" y="20" text-anchor="end" fill="#eaf3f3" fill-opacity=".72" font-family="Arial,sans-serif" font-size="7" letter-spacing="1">VIPER</text>
+  <g stroke="#111a20" stroke-width="2" stroke-linejoin="round">
+    <path d="M46 51l20-8 26 5v21l-25 5-21-9z" fill="#40352c"/>
+    <path d="M64 50l18-6 15 8v17H64z" fill="url(#steel)"/>
+    <path d="M79 50l19-9 52 3 12 12-8 13-65 1-10-7z" fill="#40352c"/>
+    <path d="M145 54h39v10H145z"/>
+    <path d="M184 51h8v17h-8z" fill="#15232b"/>
+    <path d="M93 65l19 2-4 23-13 2-8-16z" fill="#40352c"/>
+    <path d="M99 83l13 1-2 5-12-1z" fill="#f0b467" stroke="none"/>
+    <path d="M112 65h17v24h-16z"/>
+    <path d="M72 48h76v3H72z" fill="#f0b467" stroke="none" opacity=".8"/>
+    <path d="M49 55h18v3H49zM69 74h22v3H69z" fill="url(#steel)"/>
+    <path d="M104 37h26v8h-26z"/><rect x="111" y="31" width="13" height="8" rx="2" fill="#f0b467"/>
+  </g>
+  <g fill="none" stroke="#f0b467" stroke-width="1.4" opacity=".9" filter="url(#glow)">
+    <path d="M30 98h20m-10-10v20M225 98h20m-10-10v20"/>
+  </g>
+  <text x="17" y="108" fill="#e6f0f0" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.3">VIPER-9</text>
+  <text x="243" y="108" text-anchor="end" fill="#a8bac0" font-family="Arial,sans-serif" font-size="6" letter-spacing="1">OP // ARMORY</text>
+</svg>

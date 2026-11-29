@@ -1,0 +1,97 @@
+html.mobile-mode,html.mobile-mode body { width: 100%; height: 100%; min-height: 100%; overflow: hidden; overscroll-behavior: none; }
+.mobile-mode #game-shell { width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; min-height: 0; touch-action: none; }
+.mobile-mode .topbar { height: 46px; padding: 0 9px; }
+.mobile-mode .brand { gap: 7px; }
+.mobile-mode .brand-mark { width: 28px; height: 28px; font-size: 19px; }
+.mobile-mode .brand strong { font-size: 12px; letter-spacing: 1.3px; }
+.mobile-mode .brand small { font-size: 6px; letter-spacing: 1px; }
+.mobile-mode .topbar-actions .coin-balance { display: none; }
+.mobile-mode .signal { font-size: 7px; }
+.mobile-mode .mission-card { top: 54px; left: 8px; max-width: 148px; gap: 2px; padding-left: 7px; }
+.mobile-mode .mission-card > span { font-size: 6px; letter-spacing: 1px; }
+.mobile-mode .mission-card > strong { font-size: 15px; letter-spacing: .8px; }
+.mobile-mode .mission-card > small { font-size: 6px; letter-spacing: .5px; }
+.mobile-mode .zone-status { top: 53px; padding: 5px 7px; font-size: 6px; letter-spacing: .6px; }
+.mobile-mode .minimap { top: 51px; right: 6px; width: 90px; height: 103px; transform: none; clip-path: none; }
+.mobile-mode .minimap canvas { width: 88px; height: 82px; }
+.mobile-mode .minimap > span { padding: 1px 0 0 4px; font-size: 5px; letter-spacing: .8px; }
+.mobile-mode .status-panel { bottom: 166px; left: 8px; width: 184px; height: 49px; gap: 6px; transform: scale(.78); transform-origin: bottom left; }
+.mobile-mode .operator-icon { width: 39px; height: 42px; }
+.mobile-mode .status-bars { width: 155px; }
+.mobile-mode .stat-label span,.mobile-mode .shield-label span { font-size: 6px; }
+.mobile-mode .stat-label strong { font-size: 18px; }
+.mobile-mode .meter { height: 4px; }
+.mobile-mode .shield-label { margin: 4px 0 2px; }
+.mobile-mode .weapon-panel { right: 7px; bottom: 7px; width: 153px; height: 47px; grid-template-columns: 1fr auto; padding-right: 6px; border-right-width: 2px; background: rgba(5,12,16,.82); }
+.mobile-mode .equipped-weapon-art,.mobile-mode .weapon-slots,.mobile-mode .reload-track { display: none; }
+.mobile-mode .weapon-name small { font-size: 5px; letter-spacing: .6px; }
+.mobile-mode .weapon-name strong { margin-top: 1px; font-size: 11px; letter-spacing: .5px; }
+.mobile-mode .weapon-name strong::after { display: none; }
+.mobile-mode .weapon-level { display: none !important; }
+.mobile-mode .ammo { gap: 3px; }
+.mobile-mode .ammo strong { font-size: 24px; }
+.mobile-mode .ammo span { font-size: 8px; }
+.mobile-mode .ability-panel,.mobile-mode .crouch-button,.mobile-mode .killfeed { display: none; }
+.mobile-mode .touch-fire-button { right: 12px; bottom: 72px; width: 64px; height: 64px; }
+.mobile-mode .mobile-touch-controls { position: absolute; z-index: 6; inset: 0; display: block; pointer-events: none; }
+.mobile-mode .mobile-touch-controls[hidden] { display: none; }
+.mobile-mode .mobile-touch-controls button { display: grid; place-items: center; padding: 0; border: 1px solid rgba(209,235,237,.45); background: rgba(8,19,25,.76); color: #e9f4f3; font: 700 7px "DM Sans",sans-serif; letter-spacing: .4px; text-shadow: 0 1px 3px #000; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mobile-mode .mobile-touch-controls button:active { border-color: #64e4ed; background: rgba(28,78,79,.92); }
+.mobile-mode .mobile-aim-zone { position: absolute; top: 22%; right: 0; bottom: 28%; left: 42%; pointer-events: auto; touch-action: none; }
+.mobile-mode .mobile-joystick { position: absolute; bottom: 23px; left: 9px; width: 124px; height: 124px; display: grid; place-items: center; border: 1px solid rgba(195,230,226,.36); border-radius: 50%; background: radial-gradient(circle,rgba(56,100,99,.38),rgba(7,15,20,.48) 72%); box-shadow: inset 0 0 24px rgba(89,210,207,.08); pointer-events: auto; touch-action: none; }
+.mobile-mode .mobile-joystick::before { position: absolute; inset: 15px; border: 1px dashed rgba(191,224,220,.2); border-radius: 50%; content: ""; }
+.mobile-mode .mobile-joystick i { position: relative; z-index: 1; width: 47px; height: 47px; border: 1px solid rgba(124,231,224,.78); border-radius: 50%; background: radial-gradient(circle at 35% 30%,rgba(113,225,214,.65),rgba(20,54,59,.9)); box-shadow: 0 2px 14px rgba(0,0,0,.4); }
+.mobile-mode .mobile-action-grid { position: absolute; right: 11px; bottom: 151px; display: grid; grid-template-columns: repeat(3,43px); gap: 5px; pointer-events: none; }
+.mobile-mode .mobile-action-grid button { min-height: 34px; border-radius: 4px; font-size: 5px; }
+.mobile-mode .mobile-jump { position: absolute; right: 86px; bottom: 74px; width: 54px; height: 54px; border-radius: 50%; }
+.mobile-mode .mobile-crouch { position: absolute; bottom: 24px; left: 140px; width: 62px; height: 34px; border-radius: 18px; }
+.mobile-mode .mobile-weapon-prev,.mobile-mode .mobile-weapon-next { position: absolute; bottom: 14px; width: 27px; height: 31px; border-radius: 5px; font-size: 17px !important; }
+.mobile-mode .mobile-weapon-prev { left: calc(50% - 35px); }
+.mobile-mode .mobile-weapon-next { left: calc(50% - 5px); }
+.mobile-mode .mobile-pause { position: absolute; top: 120px; left: 8px; width: 29px; height: 27px; border-radius: 4px; font-size: 11px !important; }
+.mobile-mode .mobile-menu-entry { display: none; }
+.mobile-mode .menu-layout { top: 49px; right: 5px; bottom: 30px; left: 5px; display: block; width: auto; height: auto; margin: 0; padding: 0; }
+.mobile-mode .menu-rail { position: absolute; z-index: 3; top: 8px; left: 3px; display: flex; width: 43px; flex-direction: column; gap: 4px; padding: 0; }
+.mobile-mode .menu-rail::-webkit-scrollbar { display: none; }
+.mobile-mode .menu-rail .rail-caption,.mobile-mode .menu-rail .rail-event { display: none; }
+.mobile-mode .menu-rail .menu-tab { width: 43px; min-width: 43px; min-height: 42px; justify-content: center; gap: 0; padding: 0; border: 1px solid rgba(219,237,251,.2); border-left: 2px solid transparent; background: rgba(8,18,31,.82); font-size: 0; }
+.mobile-mode .menu-rail .menu-tab i { width: auto; font-size: 19px; }
+.mobile-mode .menu-rail .menu-tab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.mobile-mode .lobby-stage { position: absolute; z-index: 1; inset: 0; display: block; }
+.mobile-mode .stage-location { top: 5px; left: 50%; }
+.mobile-mode .stage-caption { display: none; }
+.mobile-mode .menu-layout > .loadout-card { position: absolute; z-index: 2; right: 0; bottom: 0; left: 0; width: 100%; max-height: 56dvh; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 9px; background: linear-gradient(155deg,rgba(10,22,36,.88),rgba(9,16,27,.91)); }
+.mobile-mode .loadout-heading { padding-bottom: 7px; font-size: 8px; }
+.mobile-mode .menu-tabs { margin-top: 6px; }
+.mobile-mode .menu-tab { padding: 7px 2px; font-size: 6px; }
+.mobile-mode .map-option { height: 42px; }
+.mobile-mode .map-art { width: 53px; height: 31px; }
+.mobile-mode .map-option > span:nth-child(2) b { font-size: 10px; }
+.mobile-mode .map-option > span:nth-child(2) small { font-size: 5px; }
+.mobile-mode .outfit-options { gap: 4px; }
+.mobile-mode .outfit-option { min-height: 45px; }
+.mobile-mode .menu-footer { right: 8px; bottom: 4px; left: 8px; font-size: 5px; letter-spacing: .5px; }
+.mobile-mode .menu-footer a { display: none; }
+.mobile-mode .page-title { font-size: 8px; }
+.mobile-mode .store-grid { gap: 5px; }
+.mobile-mode .store-info { gap: 2px; padding: 4px; }
+.mobile-mode .store-info strong { font-size: 9px; }
+.mobile-mode .store-info small { font-size: 4px; }
+.mobile-mode .mobile-entry { display: none; }
+.mobile-entry { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 9px; padding: 24px; background: #090e12; color: #eff5f2; font-family: "DM Sans",sans-serif; text-align: center; }
+.mobile-entry h1 { font: 800 28px "Barlow Condensed",sans-serif; letter-spacing: 2px; }
+.mobile-entry h1 span { color: #66e4ed; }
+.mobile-entry p { color: #a4b0ae; font-size: 13px; }
+.mobile-entry a { padding: 10px 15px; border: 1px solid #66e4ed; color: #66e4ed; font-size: 12px; text-decoration: none; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-mode .mobile-joystick { bottom: 12px; width: 100px; height: 100px; }
+  .mobile-mode .mobile-joystick i { width: 39px; height: 39px; }
+  .mobile-mode .mobile-action-grid { bottom: 104px; }
+  .mobile-mode .mobile-action-grid button { min-height: 29px; }
+  .mobile-mode .mobile-jump,.mobile-mode .touch-fire-button { bottom: 16px; }
+  .mobile-mode .mobile-crouch { bottom: 14px; }
+  .mobile-mode .mobile-pause { top: 112px; }
+  .mobile-mode .minimap { width: 76px; height: 89px; }
+  .mobile-mode .minimap canvas { width: 74px; height: 68px; }
+}
