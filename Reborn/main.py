@@ -57,6 +57,7 @@ class OperationNeon(ShowBase):
         self.reload_task = None
         self.kills = 0
         self.health = 100
+        self.message_task = None
         self._center_mouse()
         self._update_camera()
         self._refresh_hud()
@@ -185,7 +186,8 @@ class OperationNeon(ShowBase):
                 "temporary-weapon", (0, 0, 0), (0.10, 0.55, 0.10),
                 (0.12, 0.14, 0.15, 1), self.weapon_mount
             )
-        self._refresh_hud()
+        if hasattr(self, "weapon_hud"):
+            self._refresh_hud()
 
     # ------------------------------------------------------------------
     # Targets and shooting
