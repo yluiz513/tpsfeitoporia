@@ -75,6 +75,7 @@ function loadGraphicsSettings() {
   }
 }
 const graphicsSettings = loadGraphicsSettings();
+const qualityLights = new Set();
 let lastFrameTimestamp = 0;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -86,7 +87,13 @@ function applyGraphicsSettings() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = profile.shadows;
-  renderer.info.autoReset = true;
+  for (const light of qualityLights) {
+    light.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+    if (light.shadow.map) {
+      light.shadow.map.dispose();
+      light.shadow.map = null;
+    }
+  }
   lastFrameTimestamp = 0;
 }
 applyGraphicsSettings();
@@ -1131,6 +1138,7 @@ function addGround(map) {
   sun.position.set(map === "desert" ? -17 : -10, 28, map === "desert" ? 12 : -16);
   sun.castShadow = true;
   sun.shadow.mapSize.set(GRAPHICS_PROFILES[graphicsSettings.quality].shadowMapSize, GRAPHICS_PROFILES[graphicsSettings.quality].shadowMapSize);
+  qualityLights.add(sun);
   sun.shadow.camera.left = -160;
   sun.shadow.camera.right = 160;
   sun.shadow.camera.top = 160;
