@@ -56,9 +56,10 @@ const ui = {
 
 const GRAPHICS_SETTINGS_KEY = "operation-neon-graphics";
 const GRAPHICS_PROFILES = {
-  performance: { maxPixelRatio: 0.85, shadows: false },
-  balanced: { maxPixelRatio: 1.2, shadows: true },
-  high: { maxPixelRatio: 1.75, shadows: true },
+  performance: { maxPixelRatio: 0.85, shadows: false, shadowMapSize: 512 },
+  balanced: { maxPixelRatio: 1.2, shadows: true, shadowMapSize: 1024 },
+  high: { maxPixelRatio: 1.75, shadows: true, shadowMapSize: 2048 },
+  ultra: { maxPixelRatio: 2, shadows: true, shadowMapSize: 4096 },
 };
 function loadGraphicsSettings() {
   const fallback = { quality: "balanced", fpsLimit: 60 };
@@ -85,6 +86,7 @@ function applyGraphicsSettings() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = profile.shadows;
+  renderer.info.autoReset = true;
   lastFrameTimestamp = 0;
 }
 applyGraphicsSettings();
@@ -671,6 +673,7 @@ function updateGraphicsSettingsUI() {
     performance: "Desempenho",
     balanced: "Equilibrado",
     high: "Alto",
+    ultra: "Ultra",
   }[graphicsSettings.quality]} · ${graphicsSettings.fpsLimit ? `${graphicsSettings.fpsLimit} FPS` : "FPS sem limite"}.`;
 }
 
@@ -1127,7 +1130,7 @@ function addGround(map) {
   const sun = new THREE.DirectionalLight(palette.sun, map === "desert" ? 2.25 : 2.35);
   sun.position.set(map === "desert" ? -17 : -10, 28, map === "desert" ? 12 : -16);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(GRAPHICS_PROFILES[graphicsSettings.quality].shadowMapSize, GRAPHICS_PROFILES[graphicsSettings.quality].shadowMapSize);
   sun.shadow.camera.left = -160;
   sun.shadow.camera.right = 160;
   sun.shadow.camera.top = 160;
