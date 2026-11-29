@@ -7,7 +7,7 @@ from panda3d.core import (
 )
 
 from weapons import WEAPONS, build_weapon, weapon_summary
-from characters import load_character
+from characters import load_character, available_characters, DEFAULT_CHARACTER
 
 
 class OperationNeon(ShowBase):
@@ -67,7 +67,7 @@ class OperationNeon(ShowBase):
         self.fps = False
         self.player = self.render.attachNewNode("player-placeholder")
         self.player.setPos(0, -7, 0)
-        self.character_model = load_character(self.loader, self.player, "Infantaria")
+        self.character_model = load_character(self.loader, self.player, DEFAULT_CHARACTER)
         self.camera.setPos(0, -17, 8)
         self.camera.lookAt(self.player)
 
@@ -80,7 +80,7 @@ class OperationNeon(ShowBase):
             pos=(-1.28, .84), scale=.033, fg=(1, .78, .35, 1), align=0
         )
         self.status_hud = OnscreenText(
-            text=("Soldado GLB carregado | pack em assets/models/characters/" if self.character_model else "Soldados: execute python download_characters.py"),
+            text=(f"Personagem: {DEFAULT_CHARACTER} | {len(available_characters())} modelos encontrados em Personagens/" if self.character_model else "Nenhum personagem GLB encontrado em Personagens/"),
             pos=(-1.28, -.93), scale=.032, fg=(.55, .85, .72, 1), align=0
         )
 
