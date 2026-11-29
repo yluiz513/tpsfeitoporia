@@ -107,7 +107,7 @@ class OperationNeon(ShowBase):
             self.character_status = f"{DEFAULT_CHARACTER} carregado"
 
         # A small ground marker makes the player's position easy to read.
-        self.player_marker = self.loader.loadModel("models/misc/ring")
+        self.player_marker = self.loader.loadModel("models/misc/sphere")
         self.player_marker.reparentTo(self.render)
         self.player_marker.setScale(0.85, 0.85, 0.025)
         self.player_marker.setPos(self.player.getX(), self.player.getY(), 0.035)
