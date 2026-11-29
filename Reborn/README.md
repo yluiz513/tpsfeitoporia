@@ -33,7 +33,8 @@ python main.py
 - Movimento relativo à direção da câmera e corrida.
 - Carregadores individuais, cadência, dano por arma e recarga.
 - Disparo hitscan, mira central e traçador visual.
-- Alvos de treino com vida, eliminação e reaparecimento.
+- Bots de treino hostis que avançam contra o jogador e causam dano.
+- Alvos/bots com vida, eliminação e reaparecimento; jogador também pode ser eliminado e renasce.
 - Contador de eliminações e HUD de vida, arma e munição.
 - Carregamento do soldado GLB e boneco provisório caso o arquivo não seja encontrado.
 - Modelos GLB de armas carregados no suporte visual do jogador; a posição/orientação final ainda pode precisar de ajuste conforme cada arquivo.
