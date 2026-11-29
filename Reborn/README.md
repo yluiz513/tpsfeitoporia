@@ -1,49 +1,50 @@
 # Operation Neon — Reborn
 
-Base em Python/Panda3D, separada do jogo original. O trabalho desta versão fica na branch `operation-neon-reborn`; a branch `main` não deve ser alterada.
-
-## Stack
-- Jogo 3D: Python + Panda3D
-- Importação de modelos: GLB/glTF com `panda3d-gltf`
-- Menus: HTML, CSS e JavaScript em `ui/`
-- Câmera: arquitetura híbrida FPS/TPS (tecla V)
+Versão jogável em Python + Panda3D, isolada na branch `operation-neon-reborn`. A branch `main` do projeto original permanece separada.
 
 ## Instalação
-Na pasta `Reborn`, com o ambiente virtual ativado:
+
+Dentro da pasta `Reborn`, com o ambiente virtual ativado:
 
 ```bash
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-## Modelos de armas
-Os modelos ficam no diretório `Armas/` na raiz do repositório. O código também procura em `Reborn/assets/models/weapons/` como alternativa.
+## Controles
 
-Modelos reconhecidos nesta primeira integração:
-- Breaker
-- Kai-9
-- MX15
-- Revolver
-- V12
-- Viper-9
-- XR-16
-- Arma misteriosa (arquivo original: `Alguma arma ai.glb`)
+| Tecla / controle | Ação |
+|---|---|
+| WASD | Movimentar |
+| Mouse | Mirar / girar a câmera |
+| Clique esquerdo | Atirar |
+| SHIFT | Correr |
+| R | Recarregar |
+| 1 a 8 | Selecionar arma |
+| Q / E | Arma anterior / próxima |
+| V | Alternar câmera TPS / FPS |
+| Rodinha do mouse | Aproximar / afastar no TPS |
+| ESC | Sair |
 
-O mostruário organiza os modelos em duas fileiras. Use as teclas 1 a 8 para destacar uma arma. Esta etapa integra os modelos visuais; tiro, recarga, dano, animações e arma presa às mãos do personagem ainda serão implementados separadamente.
+## Sistemas implementados nesta etapa
 
-## Observações
-- Mamute ainda não tem um arquivo GLB nesta pasta.
-- O arquivo `Alguma arma ai.glb` foi mantido com nome provisório até identificarmos o modelo.
-- Os tamanhos são normalizados automaticamente para o mostruário; a orientação final poderá precisar de ajuste após conferir os modelos no jogo.
+- Câmera em terceira pessoa com rotação pelo mouse e zoom.
+- Alternância para primeira pessoa.
+- Movimento relativo à direção da câmera e corrida.
+- Carregadores individuais, cadência, dano por arma e recarga.
+- Disparo hitscan, mira central e traçador visual.
+- Alvos de treino com vida, eliminação e reaparecimento.
+- Contador de eliminações e HUD de vida, arma e munição.
+- Carregamento do soldado GLB e boneco provisório caso o arquivo não seja encontrado.
+- Modelos GLB de armas carregados no suporte visual do jogador; a posição/orientação final ainda pode precisar de ajuste conforme cada arquivo.
 
-## Personagens soldados
+## Modelos
 
-Há um pack externo de 12 soldados rigados, com camuflagens e equipamentos diferentes (infantaria, inverno, deserto, médica, tripulação blindada, piloto, rádio, oficial, paraquedista, batedora, marinheiro e engenheira). Cada modelo tem aproximadamente 15–18 mil triângulos e inclui animações Idle/Walk/Run.
+Personagens: arquivos em `../Personagens/`.
+Armas: arquivos em `../Armas/`.
 
-Para baixar os arquivos GLB diretamente para `Reborn/assets/models/characters/`, execute uma vez:
+O jogo procura os modelos na raiz do repositório. Execute o jogo mantendo a estrutura de pastas do ZIP.
 
-```bash
-python download_characters.py
-```
+## Limites conhecidos desta versão
 
-O personagem de infantaria será carregado como visual do jogador quando o arquivo estiver presente. O pack é de vinish.dev, licença CC BY 4.0; mantenha a atribuição descrita em `assets/models/characters/README.md`. Os binários não são armazenados no Git: o script os baixa da fonte original.
+Esta entrega é um protótipo de combate jogável para validar movimentação, câmera e tiro. Os alvos são manequins estáticos, não soldados com IA. Ainda faltam animações de locomoção/tiro/recarregamento, esqueleto/encaixe preciso da arma na mão, áudio, efeitos de impacto completos, menus integrados e balanceamento final. O mapa definitivo será desenvolvido depois desta etapa de combate.
