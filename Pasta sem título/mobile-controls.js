@@ -87,6 +87,7 @@ if (MOBILE_MODE) {
     lastStickY = 0;
     aimHandle.style.transform = "translate(0px, 0px)";
     emit("mobile:aim", { active: true });
+    emit("mobile:fire", { active: true });
     aimZone.setPointerCapture(event.pointerId);
   });
   aimZone.addEventListener("pointermove", (event) => {
@@ -100,6 +101,7 @@ if (MOBILE_MODE) {
       lastStickX = 0;
       lastStickY = 0;
       aimHandle.style.transform = "";
+      emit("mobile:fire", { active: false });
       emit("mobile:aim", { active: false });
     }
   };
