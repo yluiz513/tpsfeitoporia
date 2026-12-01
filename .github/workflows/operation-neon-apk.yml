@@ -97,3 +97,5 @@ jobs:
           path: "Pasta sem título/android/app/build/outputs/apk/debug/app-debug.apk"
           if-no-files-found: error
           retention-days: 14
+
+# Mobile test build includes the touch fire and ADS controls.
