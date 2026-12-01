@@ -509,6 +509,13 @@ kbd { display: inline-block; min-width: 24px; margin-right: 5px; padding: 4px 6p
 .settings-field small { color: #94a5b0; font-size: 7px; line-height: 1.4; }
 .settings-field select { max-width: 130px; padding: 8px 7px; border: 1px solid rgba(255,207,70,.45); background: #142334; color: #fff; font: 600 8px "DM Sans",sans-serif; }
 .settings-field select:focus-visible { outline: 2px solid #ffcf46; outline-offset: 2px; }
+.settings-divider { display: grid; gap: 4px; margin: 15px 0 7px; padding-top: 12px; border-top: 1px solid rgba(220,237,250,.16); }
+.settings-divider b { color: #ffcf46; font-size: 9px; letter-spacing: 1.3px; }
+.settings-divider small { color: #94a5b0; font-size: 7px; line-height: 1.4; }
+.settings-field.aim-setting { display: grid; grid-template-columns: minmax(0,1fr) 118px 24px; align-items: center; gap: 8px; }
+.settings-field.aim-setting input[type="range"] { width: 100%; accent-color: #ffcf46; }
+.settings-field.aim-setting output { color: #ffdc80; font: 700 10px "DM Sans",sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 460px) { .settings-field.aim-setting { grid-template-columns: minmax(0,1fr) 95px 22px; gap: 6px; } }
 .settings-tip { margin-top: 15px; padding: 10px; border-left: 2px solid #8ce2aa; background: rgba(140,226,170,.08); color: #b6d6c1; font-size: 8px; line-height: 1.5; }
 .shooter-rank-card { display: flex; align-items: center; gap: 11px; margin: 10px 0; padding: 10px; border: 1px solid rgba(255,209,90,.32); background: linear-gradient(110deg,rgba(255,209,90,.11),rgba(17,26,38,.68)); }
 .rank-insignia { width: 47px; height: 47px; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 0 9px rgba(255,209,90,.22)); }
