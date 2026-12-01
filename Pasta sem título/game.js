@@ -4015,12 +4015,14 @@ function updatePlayer(dt) {
     const target = findAimLockTarget();
     if (target && aimSettings.aimAssist > 0) {
       const head = target.parts.head.getWorldPosition(new THREE.Vector3());
-      head.y += aimSettings.headPull / 100 * 0.18;
+      const chest = target.model.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+      const headPull = 0.55 + aimSettings.headPull / 100 * 0.45;
+      const aimPoint = chest.lerp(head, headPull);
       aimLookTarget.position.copy(camera.position);
-      aimLookTarget.lookAt(head);
+      aimLookTarget.lookAt(aimPoint);
       const tracking = aimSettings.aimAssist / 100;
       const smoothing = aimSettings.aimSmoothing / 100;
-      const follow = THREE.MathUtils.clamp(dt * (2.2 + smoothing * 5.5) * tracking, 0, 0.42);
+      const follow = THREE.MathUtils.clamp(dt * (2.2 + (1 - smoothing) * 5.5) * tracking, 0, 0.42);
       camera.quaternion.slerp(aimLookTarget.quaternion, follow);
       camera.updateMatrixWorld();
     }
