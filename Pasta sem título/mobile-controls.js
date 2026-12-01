@@ -58,6 +58,7 @@ if (MOBILE_MODE) {
     if (aimPointer !== null) return;
     event.preventDefault();
     aimPointer = event.pointerId;
+    emit("mobile:aim", { active: true });
     lastAimX = event.clientX;
     lastAimY = event.clientY;
     aimZone.setPointerCapture(event.pointerId);
@@ -72,7 +73,10 @@ if (MOBILE_MODE) {
     emit("mobile:look", { x, y });
   });
   const releaseAim = (event) => {
-    if (event.pointerId === aimPointer) aimPointer = null;
+    if (event.pointerId === aimPointer) {
+      aimPointer = null;
+      emit("mobile:aim", { active: false });
+    }
   };
   aimZone.addEventListener("pointerup", releaseAim);
   aimZone.addEventListener("pointercancel", releaseAim);
