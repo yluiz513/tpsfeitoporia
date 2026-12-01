@@ -10,15 +10,16 @@
   <div id="game"></div>
   <div id="hud">
     <div class="brand">OPERATION <span>NEON</span></div>
-    <div class="help">WASD mover · SHIFT correr · Mouse / arrastar mirar</div>
+    <div class="help">WASD mover · SHIFT correr · analógicos no celular</div>
     <div class="crosshair">+</div>
     <div class="status"><strong id="health">100</strong><small>VIDA</small><i></i><b>XR-16 · ASSAULT</b></div>
     <div class="ammo"><strong id="ammo">30</strong><small> / <span id="reserve">120</span> MUNIÇÃO</small></div>
     <div class="kills">ALVOS: <b id="kills">0</b></div>
     <div class="message" id="message"></div>
-    <div class="mobile joy" id="joystick"><div class="stick" id="stick"></div></div>
+    <div class="mobile joy" id="joystick" aria-label="Analógico de movimento"><div class="stick" id="stick"></div></div>
+    <div class="mobile look-joy" id="lookJoystick" aria-label="Analógico de câmera e mira"><div class="look-stick" id="lookStick"></div></div>
     <button class="mobile reload" id="reload">RECARREGAR</button>
-    <button class="mobile action" id="fire">DISPARAR</button>
+    <button class="mobile action" id="fire">ATIRAR</button>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>
