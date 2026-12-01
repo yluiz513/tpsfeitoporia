@@ -10,6 +10,14 @@ const scrypt = promisify(scryptCallback);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const ACCOUNT_FORMAT = "operation-neon-account-store";
 const ACCOUNT_VERSION = 1;
+const DEFAULT_AIM_SETTINGS = Object.freeze({ cameraSensitivity: 65, aimAssist: 75, headPull: 35, aimLock: 80, aimSmoothing: 70 });
+const AIM_SETTING_KEYS = Object.keys(DEFAULT_AIM_SETTINGS);
+function sanitizeAimSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { ...DEFAULT_AIM_SETTINGS };
+  return Object.fromEntries(AIM_SETTING_KEYS.map((key) => [key,
+    Number.isFinite(value[key]) ? Math.round(Math.max(0, Math.min(100, value[key]))) : DEFAULT_AIM_SETTINGS[key],
+  ]));
+}
 const SESSION_COOKIE = "on_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const MAX_PLAYERS_PER_ROOM = 35;
@@ -926,6 +934,42 @@ export async function createApplication({
             rankPoints: session.account.rankPoints,
           },
         });
+        return;
+      }
+      if (pathname === "/api/settings" && request.method === "GET") {
+        const session = resolveSession(request);
+        if (!session) {
+          sendJson(response, 401, { error: "Faça login para carregar suas configurações." });
+          return;
+        }
+        sendJson(response, 200, { aimSettings: sanitizeAimSettings(session.account.aimSettings) });
+        return;
+      }
+      if (pathname === "/api/settings" && request.method === "POST") {
+        if (!isSameOrigin(request, request.headers.origin)) {
+          sendJson(response, 403, { error: "Origem não autorizada." });
+          return;
+        }
+        const session = resolveSession(request);
+        if (!session) {
+          sendJson(response, 401, { error: "Entre na conta para salvar suas configurações." });
+          return;
+        }
+        const body = await readJsonBody(request);
+        const settings = body?.aimSettings;
+        if (!settings || typeof settings !== "object" || Array.isArray(settings)
+          || AIM_SETTING_KEYS.some((key) => !Number.isFinite(settings[key]) || settings[key] < 0 || settings[key] > 100)
+          || Object.keys(settings).length !== AIM_SETTING_KEYS.length
+          || AIM_SETTING_KEYS.some((key) => !Object.hasOwn(settings, key))) {
+          sendJson(response, 400, { error: "Configurações de mira inválidas." });
+          return;
+        }
+        await mutateAccounts(() => {
+          const account = accountStore.accounts.find(({ id }) => id === session.account.id);
+          if (!account) throw new Error("A conta não está mais disponível.");
+          account.aimSettings = sanitizeAimSettings(settings);
+        });
+        sendJson(response, 200, { aimSettings: sanitizeAimSettings(session.account.aimSettings) });
         return;
       }
       if (pathname.startsWith("/api/")) {
