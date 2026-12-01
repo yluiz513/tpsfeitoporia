@@ -2935,6 +2935,11 @@ window.addEventListener("mobile:aim", (event) => {
   state.aimLockActive = Boolean(event.detail?.active) && aimSettings.aimAssist > 0;
   if (!state.aimLockActive) ui.crosshair.classList.remove("locked");
 });
+window.addEventListener("mobile:fire", (event) => {
+  if (!MOBILE_MODE) return;
+  state.mouseDown = Boolean(event.detail?.active) && state.running;
+  if (state.mouseDown) shoot();
+});
 window.addEventListener("mobile:action", (event) => {
   const { action } = event.detail;
   if (action === "pause") {
@@ -4415,8 +4420,10 @@ function render() {
     updateOnlinePlayerMarkers();
     drawMinimap();
   }
-  updateTracers(dt);
-  renderer.render(scene, camera);
+  if (state.running && !state.paused && !state.gameOver) {
+    updateTracers(dt);
+    renderer.render(scene, camera);
+  }
 }
 
 window.addEventListener("online:game-start", (event) => {
