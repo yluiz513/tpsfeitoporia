@@ -211,3 +211,71 @@ test("regional matchmaking separates regions and starts a random-map match autom
   assert.ok(["city", "desert", "forest", "harbor", "arctic"].includes(firstStart.map));
   assert.equal(Object.keys(firstStart.spawns).length, 2);
 });
+
+
+test("aim sensitivity is stored per authenticated account", async (context) => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), "operation-neon-aim-settings-"));
+  const application = await createApplication({ dataDir });
+  application.server.listen(0, "127.0.0.1");
+  await once(application.server, "listening");
+  const address = application.server.address();
+  const origin = `http://127.0.0.1:${address.port}`;
+  context.after(async () => {
+    await application.close();
+    await rm(dataDir, { recursive: true, force: true });
+  });
+
+  const signup = await postJson(origin, "/api/register", {
+    username: "AimAlpha",
+    password: "AimAssist!2026",
+  });
+  assert.equal(signup.status, 201);
+  const cookie = signup.headers.get("set-cookie").split(";", 1)[0];
+
+  const defaultsResponse = await fetch(`${origin}/api/settings`, { headers: { Cookie: cookie } });
+  assert.equal(defaultsResponse.status, 200);
+  assert.deepEqual((await defaultsResponse.json()).aimSettings, {
+    cameraSensitivity: 65,
+    aimAssist: 75,
+    headPull: 35,
+    aimLock: 80,
+    aimSmoothing: 70,
+  });
+
+  const aimSettings = {
+    cameraSensitivity: 58,
+    aimAssist: 72,
+    headPull: 41,
+    aimLock: 83,
+    aimSmoothing: 67,
+  };
+  const saveResponse = await postJson(origin, "/api/settings", { aimSettings }, { Cookie: cookie });
+  assert.equal(saveResponse.status, 200);
+  assert.deepEqual((await saveResponse.json()).aimSettings, aimSettings);
+
+  const reloadResponse = await fetch(`${origin}/api/settings`, { headers: { Cookie: cookie } });
+  assert.deepEqual((await reloadResponse.json()).aimSettings, aimSettings);
+
+  const invalidResponse = await postJson(origin, "/api/settings", {
+    aimSettings: { ...aimSettings, headPull: 150 },
+  }, { Cookie: cookie });
+  assert.equal(invalidResponse.status, 400);
+
+  const secondSignup = await postJson(origin, "/api/register", {
+    username: "AimBravo",
+    password: "AimAssist!2027",
+  });
+  const secondCookie = secondSignup.headers.get("set-cookie").split(";", 1)[0];
+  const secondSettings = await fetch(`${origin}/api/settings`, { headers: { Cookie: secondCookie } });
+  assert.deepEqual((await secondSettings.json()).aimSettings, {
+    cameraSensitivity: 65,
+    aimAssist: 75,
+    headPull: 35,
+    aimLock: 80,
+    aimSmoothing: 70,
+  });
+
+  const stored = JSON.parse(await readFile(path.join(dataDir, "accounts.json"), "utf8"));
+  assert.deepEqual(stored.accounts[0].aimSettings, aimSettings);
+  assert.equal(stored.accounts[1].aimSettings, undefined);
+});
