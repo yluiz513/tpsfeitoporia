@@ -1,0 +1,84 @@
+name: Build Operation Neon APK
+
+on:
+  push:
+    branches:
+      - operation-neon-main-aimassist-test
+    paths:
+      - "Pasta sem título/**"
+      - ".github/workflows/operation-neon-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: operation-neon-main-aimassist-test
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web app for Android
+        shell: bash
+        run: |
+          cd "Pasta sem título"
+          mkdir -p www
+          rsync -a --delete \
+            --exclude "www/" \
+            --exclude "node_modules/" \
+            --exclude "data/" \
+            --exclude "tests/" \
+            --exclude "server.js" \
+            --exclude "package.json" \
+            --exclude "package-lock.json" \
+            --exclude "generate_*.py" \
+            ./ www/
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.operationneon.game",
+            "appName": "Operation Neon",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          EOF
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Generate Android project
+        working-directory: Pasta sem título
+        run: npx cap add android
+
+      - name: Sync web assets
+        working-directory: Pasta sem título
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: Pasta sem título/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: operation-neon-debug-apk
+          path: "Pasta sem título/android/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
+          retention-days: 14
