@@ -4383,8 +4383,9 @@ function drawMinimap() {
 function render() {
   requestAnimationFrame(render);
   const timestamp = performance.now();
-  const configuredFrameInterval = graphicsSettings.fpsLimit ? 1000 / graphicsSettings.fpsLimit : 0;
-  const frameInterval = MOBILE_MODE_GAME ? Math.max(1000 / 30, configuredFrameInterval) : configuredFrameInterval;
+  // No mobile, deixa o requestAnimationFrame acompanhar a taxa real da tela;
+  // o limite configurável continua valendo na versão desktop.
+  const frameInterval = MOBILE_MODE_GAME ? 0 : (graphicsSettings.fpsLimit ? 1000 / graphicsSettings.fpsLimit : 0);
   if (frameInterval && timestamp - lastFrameTimestamp < frameInterval) return;
   lastFrameTimestamp = timestamp;
   const dt = Math.min(clock.getDelta(), 0.04);
