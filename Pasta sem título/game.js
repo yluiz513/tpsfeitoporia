@@ -104,7 +104,7 @@ applyGraphicsSettings();
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.1, 140);
-const aimLookTarget = new THREE.Object3D();
+const aimLookTarget = new THREE.PerspectiveCamera();
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const worldGroup = new THREE.Group();
@@ -3080,7 +3080,18 @@ importProfileButton.addEventListener("click", async () => {
       return;
     }
     localStorage.setItem(profileStorageKey, JSON.stringify(savedProfile));
-    if (savedProfile.aimSettings) localStorage.setItem(AIM_SETTINGS_KEY, JSON.stringify(sanitizeAimSettings(savedProfile.aimSettings)));
+    if (savedProfile.aimSettings) {
+      const importedAimSettings = sanitizeAimSettings(savedProfile.aimSettings);
+      localStorage.setItem(AIM_SETTINGS_KEY, JSON.stringify(importedAimSettings));
+      if (aimSettingsAccountId) {
+        await fetch("/api/settings", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ aimSettings: importedAimSettings }),
+        });
+      }
+    }
     profileBackupStatus.textContent = "Perfil salvo. Recarregando o jogo…";
     window.location.reload();
   } catch (error) {
