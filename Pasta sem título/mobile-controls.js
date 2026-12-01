@@ -52,29 +52,54 @@ if (MOBILE_MODE) {
   joystick.addEventListener("lostpointercapture", releaseMovement);
 
   let aimPointer = null;
-  let lastAimX = 0;
-  let lastAimY = 0;
+  let aimOriginX = 0;
+  let aimOriginY = 0;
+  let lastStickX = 0;
+  let lastStickY = 0;
+  const aimHandle = document.createElement("i");
+  aimHandle.className = "mobile-aim-stick";
+  aimHandle.setAttribute("aria-hidden", "true");
+  aimZone.append(aimHandle);
+  const updateAimStick = (event) => {
+    const maxTravel = 54;
+    const dx = event.clientX - aimOriginX;
+    const dy = event.clientY - aimOriginY;
+    const distance = Math.hypot(dx, dy);
+    const scale = distance > maxTravel ? maxTravel / distance : 1;
+    const offsetX = dx * scale;
+    const offsetY = dy * scale;
+    aimHandle.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+    const deltaX = offsetX - lastStickX;
+    const deltaY = offsetY - lastStickY;
+    lastStickX = offsetX;
+    lastStickY = offsetY;
+    if (Math.abs(deltaX) + Math.abs(deltaY) > 0.15) {
+      emit("mobile:look", { x: deltaX, y: deltaY });
+    }
+  };
   aimZone.addEventListener("pointerdown", (event) => {
     if (aimPointer !== null) return;
     event.preventDefault();
     aimPointer = event.pointerId;
+    aimOriginX = event.clientX;
+    aimOriginY = event.clientY;
+    lastStickX = 0;
+    lastStickY = 0;
+    aimHandle.style.transform = "translate(0px, 0px)";
     emit("mobile:aim", { active: true });
-    lastAimX = event.clientX;
-    lastAimY = event.clientY;
     aimZone.setPointerCapture(event.pointerId);
   });
   aimZone.addEventListener("pointermove", (event) => {
     if (event.pointerId !== aimPointer) return;
     event.preventDefault();
-    const x = event.clientX - lastAimX;
-    const y = event.clientY - lastAimY;
-    lastAimX = event.clientX;
-    lastAimY = event.clientY;
-    emit("mobile:look", { x, y });
+    updateAimStick(event);
   });
   const releaseAim = (event) => {
     if (event.pointerId === aimPointer) {
       aimPointer = null;
+      lastStickX = 0;
+      lastStickY = 0;
+      aimHandle.style.transform = "";
       emit("mobile:aim", { active: false });
     }
   };
