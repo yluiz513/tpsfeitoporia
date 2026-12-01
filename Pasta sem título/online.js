@@ -103,6 +103,18 @@ function updateAccountProfile(user) {
   state.user = user;
   dispatchOnline("profile", user);
 }
+async function loadAccountAimSettings(user) {
+  if (!user?.id) {
+    dispatchOnline("aim-settings", null);
+    return;
+  }
+  try {
+    const result = await request("/api/settings");
+    dispatchOnline("aim-settings", { userId: user.id, aimSettings: result.aimSettings });
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
 
 function handleSocketMessage(event) {
   let message;
@@ -212,6 +224,7 @@ ui.form.addEventListener("submit", async (event) => {
     const result = await request(`/api/${action}`, { username, password });
     setAuthenticated(result.user);
     updateAccountProfile(result.user);
+    await loadAccountAimSettings(result.user);
     ui.password.value = "";
     setStatus(`Conectado como ${result.user.username}.`);
   } catch (error) {
@@ -228,6 +241,7 @@ ui.logout.addEventListener("click", async () => {
     await request("/api/logout", {});
     setAuthenticated(null);
     updateAccountProfile(null);
+    dispatchOnline("aim-settings", null);
     setStatus("Você saiu da conta.");
   } catch (error) {
     setStatus(error.message, true);
@@ -319,6 +333,7 @@ try {
   const result = await request("/api/me");
   setAuthenticated(result.user);
   updateAccountProfile(result.user);
+  await loadAccountAimSettings(result.user);
   setStatus(`Conectado como ${result.user.username}.`);
 } catch (error) {
   if (error.message === "Faça login para continuar.") {
