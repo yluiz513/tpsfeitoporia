@@ -55,6 +55,8 @@ export function validateProfileBackup(saved, schema) {
     "ownedWeaponSkins", "equippedWeaponSkin", "ownedClothing", "equippedClothing",
     "passProgress", "claimedPasses", "activePassId", "selectedOperator",
   ];
+  const fieldsWithAim = [...expectedFields, "aimSettings"];
+  const aimSettingKeys = ["cameraSensitivity", "aimAssist", "headPull", "aimLock", "aimSmoothing"];
   const fail = (message) => { throw new Error(message); };
   const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -65,8 +67,14 @@ export function validateProfileBackup(saved, schema) {
     && new Set(items).size === items.length
     && items.every((item) => typeof item === "string" && Object.hasOwn(catalog, item));
 
-  if (!isRecord(saved) || !hasExactKeys(saved, expectedFields)) {
+  if (!isRecord(saved) || !(hasExactKeys(saved, expectedFields) || hasExactKeys(saved, fieldsWithAim))) {
     fail("O arquivo está incompleto ou contém campos não reconhecidos.");
+  }
+  if (Object.hasOwn(saved, "aimSettings")) {
+    if (!hasExactKeys(saved.aimSettings, aimSettingKeys)
+      || aimSettingKeys.some((key) => !Number.isInteger(saved.aimSettings[key]) || saved.aimSettings[key] < 0 || saved.aimSettings[key] > 100)) {
+      fail("As configurações de mira no arquivo não são válidas.");
+    }
   }
   if (typeof saved.username !== "string" || saved.username.length > 18 || cleanUsername(saved.username) !== saved.username) {
     fail("O nick salvo no arquivo não é válido.");
