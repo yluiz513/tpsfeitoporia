@@ -1,0 +1,36 @@
+name: Operation Neon Main Aim Assist Tests
+
+on:
+  push:
+    branches: [operation-neon-main-aimassist-test]
+    paths:
+      - 'Pasta sem título/**'
+      - '.github/workflows/operation-neon-main-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: operation-neon-main-aimassist-test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: Pasta sem título
+        run: npm install
+      - name: Run server tests
+        working-directory: Pasta sem título
+        run: npm test
+      - name: Check JavaScript syntax
+        working-directory: Pasta sem título
+        run: |
+          node --check game.js
+          node --check online.js
+          node --check mobile-controls.js
+          node --check profile-backup.js
+          node --check server.js
