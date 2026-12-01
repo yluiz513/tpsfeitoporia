@@ -55,6 +55,19 @@ const ui = {
 };
 
 const GRAPHICS_SETTINGS_KEY = "operation-neon-graphics";
+const AIM_SETTINGS_KEY = "operation-neon-aim-settings";
+const DEFAULT_AIM_SETTINGS = Object.freeze({ cameraSensitivity: 65, aimAssist: 75, headPull: 35, aimLock: 80, aimSmoothing: 70 });
+function sanitizeAimSettings(value) {
+  return Object.fromEntries(Object.entries(DEFAULT_AIM_SETTINGS).map(([key, fallback]) => [
+    key, Number.isFinite(value?.[key]) ? Math.round(THREE.MathUtils.clamp(value[key], 0, 100)) : fallback,
+  ]));
+}
+function loadAimSettings() {
+  try { return sanitizeAimSettings(JSON.parse(localStorage.getItem(AIM_SETTINGS_KEY) ?? "null")); }
+  catch { return { ...DEFAULT_AIM_SETTINGS }; }
+}
+let aimSettings = loadAimSettings();
+let aimSettingsAccountId = null;
 const GRAPHICS_PROFILES = {
   performance: { maxPixelRatio: 0.85, shadows: false },
   balanced: { maxPixelRatio: 1.2, shadows: true },
@@ -91,6 +104,7 @@ applyGraphicsSettings();
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.1, 140);
+const aimLookTarget = new THREE.Object3D();
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
 const worldGroup = new THREE.Group();
@@ -672,6 +686,53 @@ function updateGraphicsSettingsUI() {
     balanced: "Equilibrado",
     high: "Alto",
   }[graphicsSettings.quality]} · ${graphicsSettings.fpsLimit ? `${graphicsSettings.fpsLimit} FPS` : "FPS sem limite"}.`;
+}
+function updateAimSettingsUI() {
+  for (const [key, id] of Object.entries({
+    cameraSensitivity: "camera-sensitivity",
+    aimAssist: "aim-assist",
+    headPull: "head-pull",
+    aimLock: "aim-lock",
+    aimSmoothing: "aim-smoothing",
+  })) {
+    const input = document.getElementById(id);
+    const output = document.getElementById(`${id}-value`);
+    if (input) input.value = String(aimSettings[key]);
+    if (output) output.value = String(aimSettings[key]);
+  }
+}
+function applyAimSettings(value, accountId = null) {
+  aimSettings = sanitizeAimSettings(value);
+  aimSettingsAccountId = accountId;
+  try { localStorage.setItem(AIM_SETTINGS_KEY, JSON.stringify(aimSettings)); } catch {}
+  updateAimSettingsUI();
+}
+async function saveAimSettings() {
+  aimSettings = sanitizeAimSettings({
+    cameraSensitivity: Number($("#camera-sensitivity").value),
+    aimAssist: Number($("#aim-assist").value),
+    headPull: Number($("#head-pull").value),
+    aimLock: Number($("#aim-lock").value),
+    aimSmoothing: Number($("#aim-smoothing").value),
+  });
+  updateAimSettingsUI();
+  try { localStorage.setItem(AIM_SETTINGS_KEY, JSON.stringify(aimSettings)); } catch {}
+  if (!aimSettingsAccountId) {
+    $("#settings-status").textContent = "Sensi salva neste dispositivo. Entre na conta para sincronizar.";
+    return;
+  }
+  try {
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aimSettings }),
+    });
+    if (!response.ok) throw new Error("Não foi possível sincronizar a sensi.");
+    $("#settings-status").textContent = "Sensi salva na sua conta e neste dispositivo.";
+  } catch {
+    $("#settings-status").textContent = "Sensi salva neste dispositivo; sincronização da conta indisponível.";
+  }
 }
 
 function saveGraphicsSettings() {
@@ -2783,12 +2844,14 @@ document.addEventListener("pointerlockchange", onPointerLockChange);
 window.addEventListener("mousemove", (event) => {
   if (!state.running) return;
   if (document.pointerLockElement === canvas) {
-    state.yaw -= event.movementX * 0.0025;
-    state.pitch = THREE.MathUtils.clamp(state.pitch - event.movementY * 0.0025, -0.45, 0.35);
+    const sensitivity = aimSettings.cameraSensitivity / 65;
+    state.yaw -= event.movementX * 0.0025 * sensitivity;
+    state.pitch = THREE.MathUtils.clamp(state.pitch - event.movementY * 0.0025 * sensitivity, -0.45, 0.35);
   } else {
     if (lastMouseX !== null && lastMouseY !== null) {
-      state.yaw -= (event.clientX - lastMouseX) * 0.004;
-      state.pitch = THREE.MathUtils.clamp(state.pitch - (event.clientY - lastMouseY) * 0.004, -0.45, 0.35);
+      const sensitivity = aimSettings.cameraSensitivity / 65;
+      state.yaw -= (event.clientX - lastMouseX) * 0.004 * sensitivity;
+      state.pitch = THREE.MathUtils.clamp(state.pitch - (event.clientY - lastMouseY) * 0.004 * sensitivity, -0.45, 0.35);
     }
     lastMouseX = event.clientX;
     lastMouseY = event.clientY;
@@ -2855,8 +2918,14 @@ window.addEventListener("mobile:look", (event) => {
   if (!MOBILE_MODE || !state.running) return;
   const { x, y } = event.detail;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  state.yaw -= x * 0.0045;
-  state.pitch = THREE.MathUtils.clamp(state.pitch - y * 0.0045, -0.45, 0.35);
+  const sensitivity = aimSettings.cameraSensitivity / 65;
+  state.yaw -= x * 0.0045 * sensitivity;
+  state.pitch = THREE.MathUtils.clamp(state.pitch - y * 0.0045 * sensitivity, -0.45, 0.35);
+});
+window.addEventListener("mobile:aim", (event) => {
+  if (!MOBILE_MODE) return;
+  state.aimLockActive = Boolean(event.detail?.active) && aimSettings.aimAssist > 0;
+  if (!state.aimLockActive) ui.crosshair.classList.remove("locked");
 });
 window.addEventListener("mobile:action", (event) => {
   const { action } = event.detail;
@@ -2908,6 +2977,19 @@ document.querySelectorAll(".mode-option").forEach((button) => {
 });
 $("#graphics-quality").addEventListener("change", saveGraphicsSettings);
 $("#fps-limit").addEventListener("change", saveGraphicsSettings);
+for (const id of ["camera-sensitivity", "aim-assist", "head-pull", "aim-lock", "aim-smoothing"]) {
+  document.getElementById(id).addEventListener("input", updateAimSettingsUI);
+  document.getElementById(id).addEventListener("change", saveAimSettings);
+}
+window.addEventListener("online:aim-settings", (event) => {
+  const detail = event.detail;
+  if (!detail?.userId) {
+    aimSettingsAccountId = null;
+    return;
+  }
+  applyAimSettings(detail.aimSettings, detail.userId);
+  $("#settings-status").textContent = "Sensi carregada da sua conta.";
+});
 const profileBackupFile = $("#profile-backup-file");
 const profileBackupStatus = $("#profile-backup-status");
 const importProfileButton = $("#import-profile-button");
@@ -2929,6 +3011,7 @@ $("#export-profile-button").addEventListener("click", () => {
       claimedPasses: profile.claimedPasses,
       activePassId: profile.activePassId,
       selectedOperator: profile.selectedOperator,
+      aimSettings,
     };
     const backup = createProfileBackup(backupProfile);
     const file = new Blob([backup], { type: "text/plain;charset=utf-8" });
@@ -2987,6 +3070,7 @@ importProfileButton.addEventListener("click", async () => {
       return;
     }
     localStorage.setItem(profileStorageKey, JSON.stringify(savedProfile));
+    if (savedProfile.aimSettings) localStorage.setItem(AIM_SETTINGS_KEY, JSON.stringify(sanitizeAimSettings(savedProfile.aimSettings)));
     profileBackupStatus.textContent = "Perfil salvo. Recarregando o jogo…";
     window.location.reload();
   } catch (error) {
@@ -3314,10 +3398,11 @@ function findAimLockTarget() {
   const candidates = enemies.includes(state.aimTarget)
     ? [state.aimTarget, ...enemies.filter((enemy) => enemy !== state.aimTarget)]
     : enemies;
+  const assistRadius = 0.22 + aimSettings.aimAssist / 100 * 0.5;
   for (const enemy of candidates) {
     const head = enemy.parts.head.getWorldPosition(new THREE.Vector3());
     const projected = head.clone().project(camera);
-    if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 0.75 || Math.abs(projected.y) > 0.75) continue;
+    if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > assistRadius || Math.abs(projected.y) > assistRadius) continue;
 
     const direction = head.clone().sub(camera.position);
     const distance = direction.length();
@@ -3327,14 +3412,15 @@ function findAimLockTarget() {
     if (obstruction && obstruction.distance < distance - 0.35) continue;
 
     const centerDistance = Math.hypot(projected.x, projected.y);
-    const score = centerDistance + (enemy === state.aimTarget ? -0.2 : 0);
+    const stickyBonus = enemy === state.aimTarget ? aimSettings.aimLock / 100 * 0.12 : 0;
+    const score = centerDistance - stickyBonus;
     if (score < bestScore) {
       best = enemy;
       bestScore = score;
     }
   }
   state.aimTarget = best;
-  ui.crosshair.classList.toggle("locked", Boolean(best));
+  ui.crosshair.classList.toggle("locked", Boolean(best) && aimSettings.aimAssist > 0);
   return best;
 }
 
@@ -3917,8 +4003,15 @@ function updatePlayer(dt) {
   camera.updateMatrixWorld();
   if (state.aimLockActive) {
     const target = findAimLockTarget();
-    if (target) {
-      camera.lookAt(target.parts.head.getWorldPosition(new THREE.Vector3()));
+    if (target && aimSettings.aimAssist > 0) {
+      const head = target.parts.head.getWorldPosition(new THREE.Vector3());
+      head.y += aimSettings.headPull / 100 * 0.18;
+      aimLookTarget.position.copy(camera.position);
+      aimLookTarget.lookAt(head);
+      const tracking = aimSettings.aimAssist / 100;
+      const smoothing = aimSettings.aimSmoothing / 100;
+      const follow = THREE.MathUtils.clamp(dt * (2.2 + smoothing * 5.5) * tracking, 0, 0.42);
+      camera.quaternion.slerp(aimLookTarget.quaternion, follow);
       camera.updateMatrixWorld();
     }
   }
@@ -4353,4 +4446,5 @@ buildWorld();
 selectOutfit(state.outfit);
 updateProfileUI();
 updateGraphicsSettingsUI();
+updateAimSettingsUI();
 render();
