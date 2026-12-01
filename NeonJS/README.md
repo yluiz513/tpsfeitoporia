@@ -19,3 +19,6 @@ Abra o endereço local mostrado pelo Vite. Clique no jogo para capturar o mouse.
 - Movimento básico e controle de câmera pelo mouse
 - Campo de treino provisório (greybox)
 - Próximas etapas: importar os personagens e armas GLB, animações, tiro, inimigos e menus
+
+
+APK test build branch: `operation-neon-apk-test`. Build is automated via GitHub Actions.
