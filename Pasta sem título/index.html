@@ -381,7 +381,33 @@
                   <option value="0">Sem limite</option>
                 </select>
               </label>
-              <div class="settings-tip" role="status" aria-live="polite" id="settings-status">Configurações salvas neste navegador.</div>
+              <div class="settings-divider"><b>CONTROLE DE MIRA</b><small>Ajuste a assistência sem perder o controle manual.</small></div>
+              <label class="settings-field aim-setting" for="camera-sensitivity">
+                <span><b>SENSIBILIDADE DA CÂMERA</b><small>Velocidade ao arrastar a mira</small></span>
+                <input id="camera-sensitivity" type="range" min="0" max="100" step="1" value="65" />
+                <output id="camera-sensitivity-value" for="camera-sensitivity">65</output>
+              </label>
+              <label class="settings-field aim-setting" for="aim-assist">
+                <span><b>ASSISTÊNCIA DE MIRA</b><small>Ajuda a encontrar e acompanhar o inimigo</small></span>
+                <input id="aim-assist" type="range" min="0" max="100" step="1" value="75" />
+                <output id="aim-assist-value" for="aim-assist">75</output>
+              </label>
+              <label class="settings-field aim-setting" for="head-pull">
+                <span><b>PUXADA PARA A CABEÇA</b><small>Força da correção suave para o headshot</small></span>
+                <input id="head-pull" type="range" min="0" max="100" step="1" value="35" />
+                <output id="head-pull-value" for="head-pull">35</output>
+              </label>
+              <label class="settings-field aim-setting" for="aim-lock">
+                <span><b>FIXAÇÃO NO INIMIGO</b><small>Quanto a mira continua seguindo o alvo</small></span>
+                <input id="aim-lock" type="range" min="0" max="100" step="1" value="80" />
+                <output id="aim-lock-value" for="aim-lock">80</output>
+              </label>
+              <label class="settings-field aim-setting" for="aim-smoothing">
+                <span><b>SUAVIDADE DA PUXADA</b><small>Evita movimentos bruscos da câmera</small></span>
+                <input id="aim-smoothing" type="range" min="0" max="100" step="1" value="70" />
+                <output id="aim-smoothing-value" for="aim-smoothing">70</output>
+              </label>
+              <div class="settings-tip" role="status" aria-live="polite" id="settings-status">Configurações salvas neste dispositivo. Entre na conta para sincronizar sua sensi.</div>
             </section>
           </div>
         </div>
