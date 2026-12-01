@@ -143,10 +143,17 @@ test("accounts are hashed, sessions are protected, and completed online matches 
 
   for (let shot = 0; shot < 3; shot++) {
     first.socket.send(JSON.stringify({
-      type: "player:shoot",
+      type: "player:input",
+      sequence: shot + 1,
+      moveX: 0,
+      moveZ: 0,
+      yaw: -Math.PI / 2,
+      pitch: -0.05,
+      shoot: true,
+      reload: false,
+      jump: false,
       weapon: "mx15",
-      operator: "vanguard",
-      direction: { x: 1, y: 0, z: 0 },
+      crouch: false,
     }));
     await first.waitFor("player-hit");
     if (shot < 2) await new Promise((resolve) => setTimeout(resolve, 210));
