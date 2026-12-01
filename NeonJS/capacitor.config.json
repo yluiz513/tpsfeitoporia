@@ -1,0 +1,6 @@
+{
+  "appId": "com.operationneon.game",
+  "appName": "Operation Neon",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
