@@ -471,6 +471,7 @@ const state = {
   dashRemaining: 0,
   aimTarget: null,
   aimLockActive: false,
+  aiming: false,
   targetScanTimer: 0,
   yaw: 0,
   pitch: -0.05,
@@ -2822,6 +2823,12 @@ function resumeGame() {
 }
 
 function returnToMenu() {
+  state.aiming = false;
+  camera.fov = 54;
+  camera.updateProjectionMatrix();
+  ui.crosshair.classList.remove("aiming");
+  const aimButton = document.querySelector(".mobile-aim-button");
+  if (aimButton) aimButton.setAttribute("aria-pressed", "false");
   if (state.online) {
     window.dispatchEvent(new Event("game:online-ended"));
     state.online = false;
@@ -2936,7 +2943,16 @@ window.addEventListener("mobile:action", (event) => {
     return;
   }
   if (!state.running) return;
-  if (action === "special") activateOperatorAbility();
+  if (action === "aim") {
+    state.aiming = !state.aiming;
+    const aimButton = document.querySelector(".mobile-aim-button");
+    if (aimButton) aimButton.setAttribute("aria-pressed", String(state.aiming));
+    const precision = getWeaponStats(state.weaponIndex).type.toLowerCase().includes("precis");
+    camera.fov = state.aiming ? (precision ? 25 : 38) : 54;
+    camera.updateProjectionMatrix();
+    ui.crosshair.classList.toggle("aiming", state.aiming);
+  }
+  else if (action === "special") activateOperatorAbility();
   else if (action === "reload") beginReload();
   else if (action === "interact") collectWeaponPickup();
   else if (action === "evolve") evolveCurrentWeapon();
