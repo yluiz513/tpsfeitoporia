@@ -54,6 +54,18 @@ jobs:
             --exclude "package-lock.json" \
             --exclude "generate_*.py" \
             ./ www/
+
+          # Keep the normal game page intact, but make the Android app enter
+          # through the dedicated mobile.html entry point.
+          cp www/index.html www/game.html
+          python3 - <<'PY'
+          from pathlib import Path
+          mobile = Path("www/mobile.html").read_text(encoding="utf-8")
+          mobile = mobile.replace("url=index.html?mobile=1", "url=game.html?mobile=1")
+          mobile = mobile.replace('href="index.html?mobile=1"', 'href="game.html?mobile=1"')
+          Path("www/index.html").write_text(mobile, encoding="utf-8")
+          PY
+
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.operationneon.game",
