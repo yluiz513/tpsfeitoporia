@@ -1,0 +1,56 @@
+name: Build Operation Neon APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [operation-neon-js]
+    paths:
+      - 'NeonJS/**'
+      - '.github/workflows/build-operation-neon.yml'
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: operation-neon-js
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: NeonJS/package-lock.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        working-directory: NeonJS
+        run: npm install
+      - name: Build web game
+        working-directory: NeonJS
+        run: npm run build
+      - name: Generate Android project
+        working-directory: NeonJS
+        run: npx cap add android
+      - name: Sync Android assets
+        working-directory: NeonJS
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: NeonJS/android
+        run: gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: operation-neon-debug-apk
+          path: NeonJS/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
