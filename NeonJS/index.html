@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d14" />
   <title>Operation Neon</title>
 </head>
@@ -10,9 +10,15 @@
   <div id="game"></div>
   <div id="hud">
     <div class="brand">OPERATION <span>NEON</span></div>
-    <div class="help">WASD mover · SHIFT correr · Mouse mirar · Clique travar mouse</div>
+    <div class="help">WASD mover · SHIFT correr · Mouse / arrastar mirar</div>
     <div class="crosshair">+</div>
-    <div class="status"><strong>100</strong><small>VIDA</small><i></i><b>RIFLE DE TREINO</b></div>
+    <div class="status"><strong id="health">100</strong><small>VIDA</small><i></i><b>XR-16 · ASSAULT</b></div>
+    <div class="ammo"><strong id="ammo">30</strong><small> / <span id="reserve">120</span> MUNIÇÃO</small></div>
+    <div class="kills">ALVOS: <b id="kills">0</b></div>
+    <div class="message" id="message"></div>
+    <div class="mobile joy" id="joystick"><div class="stick" id="stick"></div></div>
+    <button class="mobile reload" id="reload">RECARREGAR</button>
+    <button class="mobile action" id="fire">DISPARAR</button>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>
