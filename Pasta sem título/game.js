@@ -2977,8 +2977,18 @@ document.querySelectorAll(".mode-option").forEach((button) => {
 });
 $("#graphics-quality").addEventListener("change", saveGraphicsSettings);
 $("#fps-limit").addEventListener("change", saveGraphicsSettings);
+function previewAimSettings() {
+  aimSettings = sanitizeAimSettings({
+    cameraSensitivity: Number($("#camera-sensitivity").value),
+    aimAssist: Number($("#aim-assist").value),
+    headPull: Number($("#head-pull").value),
+    aimLock: Number($("#aim-lock").value),
+    aimSmoothing: Number($("#aim-smoothing").value),
+  });
+  updateAimSettingsUI();
+}
 for (const id of ["camera-sensitivity", "aim-assist", "head-pull", "aim-lock", "aim-smoothing"]) {
-  document.getElementById(id).addEventListener("input", updateAimSettingsUI);
+  document.getElementById(id).addEventListener("input", previewAimSettings);
   document.getElementById(id).addEventListener("change", saveAimSettings);
 }
 window.addEventListener("online:aim-settings", (event) => {
