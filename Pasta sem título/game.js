@@ -68,8 +68,9 @@ function loadAimSettings() {
 }
 let aimSettings = loadAimSettings();
 let aimSettingsAccountId = null;
+const MOBILE_MODE_GAME = new URLSearchParams(location.search).get("mobile") === "1";
 const GRAPHICS_PROFILES = {
-  performance: { maxPixelRatio: 0.85, shadows: false },
+  performance: { maxPixelRatio: 0.7, shadows: false },
   balanced: { maxPixelRatio: 1.2, shadows: true },
   high: { maxPixelRatio: 1.75, shadows: true },
 };
@@ -88,16 +89,16 @@ function loadGraphicsSettings() {
 }
 const graphicsSettings = loadGraphicsSettings();
 let lastFrameTimestamp = 0;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE_MODE_GAME, powerPreference: "high-performance" });
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 function applyGraphicsSettings() {
-  const profile = GRAPHICS_PROFILES[graphicsSettings.quality];
+  const profile = MOBILE_MODE_GAME ? GRAPHICS_PROFILES.performance : GRAPHICS_PROFILES[graphicsSettings.quality];
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = profile.shadows;
+  renderer.shadowMap.enabled = MOBILE_MODE_GAME ? false : profile.shadows;
   lastFrameTimestamp = 0;
 }
 applyGraphicsSettings();
@@ -4366,7 +4367,8 @@ function drawMinimap() {
 function render() {
   requestAnimationFrame(render);
   const timestamp = performance.now();
-  const frameInterval = graphicsSettings.fpsLimit ? 1000 / graphicsSettings.fpsLimit : 0;
+  const configuredFrameInterval = graphicsSettings.fpsLimit ? 1000 / graphicsSettings.fpsLimit : 0;
+  const frameInterval = MOBILE_MODE_GAME ? Math.max(1000 / 30, configuredFrameInterval) : configuredFrameInterval;
   if (frameInterval && timestamp - lastFrameTimestamp < frameInterval) return;
   lastFrameTimestamp = timestamp;
   const dt = Math.min(clock.getDelta(), 0.04);
@@ -4391,10 +4393,12 @@ function render() {
       }
     }
   }
-  updateSquadMarkers();
-  updateOnlinePlayerMarkers();
+  if (state.running && !state.paused && !state.gameOver) {
+    updateSquadMarkers();
+    updateOnlinePlayerMarkers();
+    drawMinimap();
+  }
   updateTracers(dt);
-  drawMinimap();
   renderer.render(scene, camera);
 }
 
